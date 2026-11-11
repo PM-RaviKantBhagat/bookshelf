@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api, type Book, type Bookmark, type Reaction } from '../lib/api'
 import { setCurrentBook } from '../lib/activity'
 import { timeAgo } from '../lib/format'
+import { AArrowDown, AArrowUp, ArrowLeft, BookmarkPlus, ChevronLeft, ChevronRight, Flag, ListOrdered, SunMoon, ThumbsDown, ThumbsUp, X } from 'lucide-react'
 import PdfView from '../components/PdfView'
 import EpubView from '../components/EpubView'
 import type { ReaderHandle, Theme } from '../components/viewTypes'
@@ -157,20 +158,20 @@ export default function Reader() {
   return (
     <div className={`reader theme-${prefs.theme}`}>
       <header className="reader-bar">
-        <Link to="/" className="icon-btn" aria-label="Back to library">←</Link>
+        <Link to="/" className="icon-btn" aria-label="Back to library"><ArrowLeft size={20} /></Link>
         <div className="reader-title">
           <strong>{book?.title ?? 'Loading…'}</strong>
           <span className="muted">{loc?.label}{saved === 'saved' ? ' · Saved' : saved === 'saving' ? ' · Saving…' : ''}</span>
         </div>
         <div className="reader-tools">
-          <button className="icon-btn" onClick={() => setZoom(-10)} aria-label={isPdf ? 'Zoom out' : 'Smaller text'} title={isPdf ? 'Zoom out' : 'Smaller text'}>A−</button>
+          <button className="icon-btn" onClick={() => setZoom(-10)} aria-label={isPdf ? 'Zoom out' : 'Smaller text'} title={isPdf ? 'Zoom out' : 'Smaller text'}><AArrowDown size={19} /></button>
           <span className="zoom-val">{zoom}%</span>
-          <button className="icon-btn" onClick={() => setZoom(10)} aria-label={isPdf ? 'Zoom in' : 'Larger text'} title={isPdf ? 'Zoom in' : 'Larger text'}>A+</button>
-          <button className="icon-btn" onClick={() => setPrefs((p) => ({ ...p, theme: nextTheme[p.theme] }))} aria-label="Change reading theme" title={`Theme: ${prefs.theme}`}>◐</button>
-          <button className={`icon-btn ${reaction?.liked === true ? 'on' : ''}`} onClick={() => react({ liked: reaction?.liked === true ? null : true })} aria-label="Like this book" title="Like">👍</button>
-          <button className={`icon-btn ${reaction?.liked === false ? 'on' : ''}`} onClick={() => react({ liked: reaction?.liked === false ? null : false })} aria-label="Dislike this book" title="Not for me">👎</button>
-          <button className="icon-btn" onClick={addBookmark} disabled={!loc} aria-label="Add bookmark" title="Add bookmark">🔖</button>
-          <button className={`icon-btn ${panel ? 'on' : ''}`} onClick={() => setPanel((v) => !v)} aria-label="Show bookmarks" title="Bookmarks">☰</button>
+          <button className="icon-btn" onClick={() => setZoom(10)} aria-label={isPdf ? 'Zoom in' : 'Larger text'} title={isPdf ? 'Zoom in' : 'Larger text'}><AArrowUp size={19} /></button>
+          <button className="icon-btn" onClick={() => setPrefs((p) => ({ ...p, theme: nextTheme[p.theme] }))} aria-label="Change reading theme" title={`Theme: ${prefs.theme}`}><SunMoon size={19} /></button>
+          <button className={`icon-btn ${reaction?.liked === true ? 'on' : ''}`} onClick={() => react({ liked: reaction?.liked === true ? null : true })} aria-label="Like this book" title="Like"><ThumbsUp size={18} /></button>
+          <button className={`icon-btn ${reaction?.liked === false ? 'on' : ''}`} onClick={() => react({ liked: reaction?.liked === false ? null : false })} aria-label="Dislike this book" title="Not for me"><ThumbsDown size={18} /></button>
+          <button className="icon-btn" onClick={addBookmark} disabled={!loc} aria-label="Add bookmark" title="Add bookmark"><BookmarkPlus size={19} /></button>
+          <button className={`icon-btn ${panel ? 'on' : ''}`} onClick={() => setPanel((v) => !v)} aria-label="Show bookmarks" title="Bookmarks"><ListOrdered size={19} /></button>
         </div>
       </header>
 
@@ -191,7 +192,7 @@ export default function Reader() {
           <aside className="bookmarks">
             <div className="row between">
               <h3>Bookmarks</h3>
-              <button className="icon-btn" onClick={() => setPanel(false)} aria-label="Close bookmarks">✕</button>
+              <button className="icon-btn" onClick={() => setPanel(false)} aria-label="Close bookmarks"><X size={18} /></button>
             </div>
             <button className="btn small" onClick={addBookmark} disabled={!loc}>+ Bookmark this page</button>
             {bookmarks.length === 0 ? (
@@ -214,7 +215,7 @@ export default function Reader() {
                 {reported ? (
                   <p className="muted">Thanks. This book is hidden while the owner reviews your report.</p>
                 ) : (
-                  <button className="link danger" onClick={() => setReporting(true)}>Report this book</button>
+                  <button className="link danger" onClick={() => setReporting(true)}><Flag size={14} /> Report this book</button>
                 )}
               </div>
             )}
@@ -232,12 +233,12 @@ export default function Reader() {
       </div>
 
       <footer className="reader-foot">
-        <button className="btn small" onClick={() => view.current?.prev()}>‹ Prev</button>
+        <button className="btn small" onClick={() => view.current?.prev()}><ChevronLeft size={16} /> Prev</button>
         <div className="progress" aria-label={`${Math.round(loc?.pct ?? 0)}% read`}>
           <span style={{ width: `${loc?.pct ?? 0}%` }} />
         </div>
         <span className="muted pct">{Math.round(loc?.pct ?? 0)}%</span>
-        <button className="btn small" onClick={() => view.current?.next()}>Next ›</button>
+        <button className="btn small" onClick={() => view.current?.next()}>Next <ChevronRight size={16} /></button>
       </footer>
 
       {reporting && id && (
@@ -275,7 +276,7 @@ function ReportDialog({ onClose, onSend }: { onClose: () => void; onSend: (reaso
       <div className="modal report-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Report this book">
         <div className="modal-head">
           <h2>Report this book</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">✕</button>
+          <button className="icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button>
         </div>
         <label>Reason
           <select value={reason} onChange={(e) => setReason(e.target.value)}>

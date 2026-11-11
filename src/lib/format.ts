@@ -37,12 +37,13 @@ export function timeAgo(iso: string) {
   return fmtDate(iso)
 }
 
-// A stable warm colour per book title, used for the generated "cover".
-export function coverColor(seed: string) {
-  const palette = ['#1f3d2b', '#7a3b2e', '#2e4a6b', '#5b4a7a', '#8a5a1f', '#335c58', '#6b2d4a', '#3f4f2a']
+// Cover gradient per title, same palette as PM Launchpad.
+export function coverGradient(seed: string) {
   let h = 0
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0
-  return palette[h % palette.length]
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) % 360
+  const pairs = [['#6d4dff', '#3f27a8'], ['#f0703c', '#b04716'], ['#5b3fd9', '#f0703c'], ['#2f2a6b', '#6d4dff'], ['#8b74ff', '#5b3fd9']]
+  const [a, b] = pairs[h % pairs.length]
+  return `linear-gradient(150deg, ${a}, ${b})`
 }
 
 export function downloadCsv(filename: string, rows: Record<string, unknown>[]) {

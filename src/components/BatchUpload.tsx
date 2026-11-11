@@ -2,6 +2,7 @@ import { useRef, useState, type DragEvent } from 'react'
 import { api, MAX_FILE_MB, type Genre } from '../lib/api'
 import { fmtSize, formatFromFilename, titleFromFilename } from '../lib/format'
 import { useAuth } from '../lib/auth'
+import { X, UploadCloud } from 'lucide-react'
 
 type Item = {
   key: string
@@ -79,7 +80,7 @@ export default function BatchUpload({ genres, onClose, onDone }: { genres: Genre
       <div className="modal wide" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Upload books">
         <div className="modal-head">
           <h2>Upload books</h2>
-          <button className="icon-btn" onClick={onClose} disabled={busy} aria-label="Close">✕</button>
+          <button className="icon-btn" onClick={onClose} disabled={busy} aria-label="Close"><X size={18} /></button>
         </div>
 
         <div
@@ -89,6 +90,7 @@ export default function BatchUpload({ genres, onClose, onDone }: { genres: Genre
           onDrop={onDrop}
           onClick={() => input.current?.click()}
         >
+          <UploadCloud className="drop-icon" />
           <strong>Drop PDF or EPUB files here</strong>
           <span className="muted">or tap to choose several at once · up to {MAX_FILE_MB} MB each</span>
           <input ref={input} type="file" accept=".pdf,.epub,application/pdf,application/epub+zip" multiple hidden onChange={(e) => e.target.files && add(e.target.files)} />

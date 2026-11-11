@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { BookOpenCheck, Bookmark, Layers, ShieldCheck } from 'lucide-react'
 import { OWNER } from '../content/legal'
+import { LegalFooter } from '../App'
 
 const CODES = ['+91', '+1', '+44', '+61', '+65', '+971', '+49', '+33']
 
@@ -46,13 +48,27 @@ export default function Login() {
 
   return (
     <div className="auth">
-      <section className="auth-intro">
-        <h1>Your books, one shelf, every device.</h1>
-        <p>Upload PDFs and EPUBs in one go, read on your laptop or phone, and always reopen right where you stopped.</p>
+      <section className="auth-hero">
+        <div className="auth-hero-inner">
+          <div className="brand on-hero"><img src="/favicon.svg" alt="" width={40} height={40} /><span>Bookshelf</span></div>
+          <h1>Your books, one shelf, every device.</h1>
+          <p>Upload your PDFs and EPUBs in one go, read on your laptop or phone, and always reopen right where you stopped.</p>
+          <ul className="auth-features">
+            {[
+              { icon: Layers, t: 'Upload many books at once' },
+              { icon: BookOpenCheck, t: 'Pick up exactly where you left off' },
+              { icon: Bookmark, t: 'Bookmarks, likes and ratings' },
+              { icon: ShieldCheck, t: 'Your uploads stay private to you' },
+            ].map(({ icon: Icon, t }) => (
+              <li key={t}><span className="tile"><Icon size={20} /></span><span>{t}</span></li>
+            ))}
+          </ul>
+        </div>
       </section>
 
+      <section className="auth-form-side">
       {mode === 'reset' ? (
-        <div className="card auth-card">
+        <div className="auth-card">
           <h2>Forgot your password?</h2>
           <p className="muted">
             Email <a href={`mailto:${OWNER.email}?subject=Bookshelf password reset`}>{OWNER.email}</a> from the email address on your account, and you'll get a reset within 24 hours.
@@ -60,8 +76,8 @@ export default function Login() {
           <button type="button" className="btn" onClick={() => setMode('signin')}>Back to sign in</button>
         </div>
       ) : (
-        <form className="card auth-card" onSubmit={submit} noValidate={false}>
-          <h2>{mode === 'signin' ? 'Sign in' : 'Create your account'}</h2>
+        <form className="auth-card" onSubmit={submit}>
+          <h2>{mode === 'signin' ? 'Welcome back' : 'Create your free account'}</h2>
           {mode === 'signup' && (
             <label>Full name<input required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
           )}
@@ -92,7 +108,7 @@ export default function Login() {
             </label>
           )}
           {error && <p className="error" role="alert">{error}</p>}
-          <button className="btn primary" disabled={busy}>
+          <button className="btn-accent big" disabled={busy || (mode === 'signup' && !agree)}>
             {busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
           </button>
           <div className="auth-switch">
@@ -102,6 +118,8 @@ export default function Login() {
           </div>
         </form>
       )}
+        <LegalFooter className="auth-footer" />
+      </section>
     </div>
   )
 }

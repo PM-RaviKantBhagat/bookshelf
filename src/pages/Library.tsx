@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, type Book, type Genre, type Progress } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { coverColor, timeAgo } from '../lib/format'
+import { coverGradient, timeAgo } from '../lib/format'
+import { BookOpen, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import BatchUpload from '../components/BatchUpload'
 import EditBook from '../components/EditBook'
 
@@ -10,7 +11,7 @@ type Tab = 'mine' | 'library'
 
 function Cover({ book, pct }: { book: Book; pct?: number }) {
   return (
-    <div className="cover" style={{ background: coverColor(book.title) }}>
+    <div className="cover" style={{ background: coverGradient(book.title) }}>
       <span className="cover-format">{book.format.toUpperCase()}</span>
       <span className="cover-title">{book.title}</span>
       {book.author && <span className="cover-author">{book.author}</span>}
@@ -80,9 +81,9 @@ export default function Library() {
       <div className="row between wrap gap-s">
         <div>
           <h1>{firstName ? `Hi ${firstName}` : 'Your library'}</h1>
-          <p className="muted">{books.filter((b) => b.owner_id === uid).length} books on your shelf</p>
+          <p className="muted">{(() => { const n = books.filter((b) => b.owner_id === uid).length; return `${n} book${n === 1 ? '' : 's'} on your shelf` })()}</p>
         </div>
-        <button className="btn primary" onClick={() => setShowUpload(true)}>+ Upload books</button>
+        <button className="btn-accent" onClick={() => setShowUpload(true)}><Plus size={18} /> Upload books</button>
       </div>
 
       {continueReading.length > 0 && (
@@ -92,10 +93,12 @@ export default function Library() {
             {continueReading.map((b) => (
               <Link key={b.id} to={`/read/${b.id}`} className="continue-card">
                 <Cover book={b} pct={progress[b.id].pct} />
-                <div>
+                <div className="continue-text">
                   <strong>{b.title}</strong>
+                  <span className="bar"><span style={{ width: `${progress[b.id].pct}%` }} /></span>
                   <span className="muted">{Math.round(progress[b.id].pct)}% · {timeAgo(progress[b.id].updated_at)}</span>
                 </div>
+                <span className="btn-primary small resume"><BookOpen size={16} /> Resume</span>
               </Link>
             ))}
           </div>
@@ -108,7 +111,7 @@ export default function Library() {
             <button role="tab" aria-selected={tab === 'mine'} className={tab === 'mine' ? 'active' : ''} onClick={() => { setTab('mine'); setGenre('all') }}>My shelf</button>
             <button role="tab" aria-selected={tab === 'library'} className={tab === 'library' ? 'active' : ''} onClick={() => { setTab('library'); setGenre('all') }}>Shared library</button>
           </div>
-          <input className="search" type="search" placeholder="Search title or author" value={q} onChange={(e) => setQ(e.target.value)} />
+          <div className="search-wrap"><Search size={17} /><input className="search" type="search" placeholder="Search title or author" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         </div>
 
         {genresInTab.size > 0 && (
@@ -126,9 +129,10 @@ export default function Library() {
           <div className="empty">
             {tab === 'mine' ? (
               <>
+                <BookOpen className="empty-icon" />
                 <h3>Your shelf is empty</h3>
                 <p className="muted">Upload a few PDFs or EPUBs to start. You can pick several files at once.</p>
-                <button className="btn primary" onClick={() => setShowUpload(true)}>Upload books</button>
+                <button className="btn-accent" onClick={() => setShowUpload(true)}><Plus size={18} /> Upload books</button>
               </>
             ) : (
               <>
@@ -142,15 +146,15 @@ export default function Library() {
             {shown.map((b) => {
               const mine = b.owner_id === uid
               return (
-                <article key={b.id} className="book">
+                <article key={b.id} className="book card">
                   <Link to={`/read/${b.id}`} aria-label={`Read ${b.title}`}><Cover book={b} pct={progress[b.id]?.pct} /></Link>
                   <div className="book-meta">
                     <Link to={`/read/${b.id}`} className="book-title">{b.title}</Link>
                     <span className="muted">{genreName[b.genre] ?? b.genre}{b.is_library && tab === 'mine' ? ' · Shared' : ''}</span>
                     {mine && (
                       <span className="book-actions">
-                        <button className="link" onClick={() => setEditing(b)}>Edit</button>
-                        <button className="link danger" onClick={() => remove(b)}>Delete</button>
+                        <button className="chip-btn" onClick={() => setEditing(b)} aria-label={`Edit ${b.title}`}><Pencil size={14} /> Edit</button>
+                        <button className="chip-btn danger" onClick={() => remove(b)} aria-label={`Delete ${b.title}`}><Trash2 size={14} /></button>
                       </span>
                     )}
                   </div>

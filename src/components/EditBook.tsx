@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api, type Book, type Genre } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { X } from 'lucide-react'
 
 export default function EditBook({ book, genres, onClose, onSaved }: { book: Book; genres: Genre[]; onClose: () => void; onSaved: () => void }) {
   const { isOwner } = useAuth()
@@ -28,7 +29,7 @@ export default function EditBook({ book, genres, onClose, onSaved }: { book: Boo
       <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Edit book">
         <div className="modal-head">
           <h2>Edit book</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">✕</button>
+          <button className="icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button>
         </div>
         <label>Title<input value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)} /></label>
         <label>Author<input value={author} maxLength={200} onChange={(e) => setAuthor(e.target.value)} /></label>
