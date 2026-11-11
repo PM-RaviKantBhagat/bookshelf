@@ -94,7 +94,11 @@ export async function fillMissingCovers(books: Book[], onProgress: (bookId: stri
   for (const b of books) {
     let made = false
     try {
-      const blob = await coverForBook(b)
+      // A damaged or unusual file must never block the rest: give each book 40 seconds.
+      const blob = await Promise.race([
+        coverForBook(b),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 40_000)),
+      ])
       if (blob) {
         await api.uploadCover(b.id, blob)
         made = true
