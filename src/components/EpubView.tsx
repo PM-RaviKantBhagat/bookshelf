@@ -79,6 +79,25 @@ const EpubView = forwardRef<ReaderHandle, ViewProps>(function EpubView({ data, s
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data])
 
+  // Re-layout the book when its space changes (window resize, side panel opening).
+  useEffect(() => {
+    const el = host.current
+    if (!el) return
+    let t: number | undefined
+    const ro = new ResizeObserver(() => {
+      window.clearTimeout(t)
+      t = window.setTimeout(() => {
+        const r = rendRef.current as unknown as { resize?: (w?: number, h?: number) => void } | null
+        const cs = getComputedStyle(el)
+        const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+        const h = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
+        try { r?.resize?.(Math.floor(w), Math.floor(h)) } catch { /* not ready yet */ }
+      }, 150)
+    })
+    ro.observe(el)
+    return () => { ro.disconnect(); window.clearTimeout(t) }
+  }, [])
+
   useEffect(() => { rendRef.current?.themes.select(theme) }, [theme])
   useEffect(() => { rendRef.current?.themes.fontSize(`${zoom}%`) }, [zoom])
 

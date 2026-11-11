@@ -26,3 +26,4 @@ dist-ssr
 .env
 .wrangler
 .dev.vars
+wrangler.local.jsonc

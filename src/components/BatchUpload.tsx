@@ -63,6 +63,11 @@ export default function BatchUpload({ genres, onClose, onDone }: { genres: Genre
           const cover = await coverFromFile(item.file, book.format)
           if (cover) await api.uploadCover(book.id, cover)
         } catch { /* the book still uploads; it just keeps a colour cover */ }
+        // Prepare the text for AI summaries and "Ask the book".
+        try {
+          const { prepareTextFromFile } = await import('../lib/booktext')
+          await prepareTextFromFile(book.id, item.file, book.format)
+        } catch { /* prepared later from the library */ }
         update(item.key, { status: 'done' })
       } catch (e) {
         update(item.key, { status: 'error', error: e instanceof Error ? e.message : 'Upload failed' })

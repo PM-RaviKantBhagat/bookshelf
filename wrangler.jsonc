@@ -18,6 +18,8 @@
   },
   "d1_databases": [{ "binding": "DB", "database_name": "bookshelf-db" }],
   "r2_buckets": [{ "binding": "BOOKS", "bucket_name": "bookshelf-books" }],
+  // Cloudflare Workers AI: summaries and "Ask the book" (free daily allowance).
+  "ai": { "binding": "AI" },
   "vars": {
     // The account signed up with this email becomes the owner (dashboard access).
     "OWNER_EMAIL": "ravikantbhagat997@gmail.com"

@@ -23,6 +23,7 @@ export type Book = {
   is_library: boolean
   is_hidden: boolean
   has_cover: boolean
+  text_status: 'none' | 'processing' | 'ready' | 'empty'
   created_at: string
 }
 export type Progress = { book_id?: string; location: string; pct: number; updated_at: string }
@@ -85,6 +86,10 @@ export const api = {
   uploadCover: (id: string, image: Blob) => request<{ ok: true }>('PUT', `/api/books/${id}/cover`, undefined, image),
   coverUrl: (id: string, version = 0) => `/api/books/${id}/cover${version ? `?v=${version}` : ''}`,
   fileUrl: (id: string) => `/api/books/${id}/file`,
+  putText: (id: string, part: { part: number; chunks: TextChunk[]; done?: boolean; chars?: number }) => request<{ ok: true }>('PUT', `/api/books/${id}/text`, part),
+  summary: (id: string) => request<Summary>('GET', `/api/books/${id}/summary`),
+  summaryStep: (id: string) => request<Summary>('POST', `/api/books/${id}/summary`, {}),
+  ask: (id: string, question: string, history: { q: string; a: string }[]) => request<{ answer: string; sources: { label: string; snippet: string }[] }>('POST', `/api/books/${id}/ask`, { question, history }),
   saveProgress: (id: string, location: string, pct: number) => request<{ ok: true }>('PUT', `/api/books/${id}/progress`, { location, pct }),
   addBookmark: (id: string, b: { location: string; pct: number; label: string }) => request<{ bookmark: Bookmark }>('POST', `/api/books/${id}/bookmarks`, b),
   deleteBookmark: (bookmarkId: string) => request<{ ok: true }>('DELETE', `/api/bookmarks/${bookmarkId}`, {}),
@@ -100,6 +105,16 @@ export const api = {
     resolveReport: (id: string, action: 'restore' | 'remove') => request<{ ok: true }>('POST', `/api/admin/reports/${id}`, { action }),
     setUserStatus: (id: string, status: 'active' | 'suspended') => request<{ ok: true }>('POST', `/api/admin/users/${id}`, { status }),
   },
+}
+
+export type TextChunk = { idx: number; label: string; content: string }
+export type Summary = {
+  text_status: Book['text_status']
+  status: 'none' | 'partial' | 'ready'
+  overview: string | null
+  sections: { title: string; points: string[] }[]
+  parts_total: number
+  parts_done: number
 }
 
 export type AdminSummary = {

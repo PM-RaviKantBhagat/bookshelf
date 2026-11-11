@@ -69,7 +69,7 @@ I do not sell your data, and I do not use it for third-party advertising.
 I run an owner dashboard to manage the App. It shows each user's name, email, phone number, LinkedIn link (if given), sign-up date, time spent in the App, and which books they read, like or abandon. I use this only to run, support and improve the App.
 
 ## Who processes data for me
-Trusted service providers process data only on my instructions: Cloudflare (hosting, database and file storage), Anthropic (AI summaries and answers, when those features launch) and a text-to-speech provider (audio, when it launches). Book text is sent to the AI or audio provider only when you use those features. Some providers may store data outside India; I transfer data only where Indian law allows.
+Trusted service providers process data only on my instructions: Cloudflare (hosting, database, file storage, and Workers AI for book summaries and answers). When you ask a question, your question and passages from the book are processed by Cloudflare's AI service to write the answer, under Cloudflare's terms. Some providers may store data outside India; I transfer data only where Indian law allows.
 
 **Read-aloud.** The Listen feature uses the voices built into your own device and browser. Bookshelf does not send your book's text anywhere for this. Some browser voices, such as Microsoft Edge's "natural" voices, are processed online by the browser maker under their own privacy terms; device voices work offline.
 

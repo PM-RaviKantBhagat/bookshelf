@@ -1,6 +1,7 @@
 import { changePassword, getUser, login, logout, publicUser, requireOwner, requireUser, signup, updateProfile } from './auth'
 import * as books from './books'
 import * as admin from './admin'
+import * as ai from './ai'
 import { MIGRATIONS, SCHEMA } from './schema'
 import { HttpError, json, type Env } from './util'
 
@@ -59,7 +60,7 @@ async function route(req: Request, env: Env, url: URL): Promise<Response> {
     if (m === 'PATCH') return books.updateBook(env, req, user, match[1])
     if (m === 'DELETE') return books.deleteBook(env, user, match[1])
   }
-  if ((match = p.match(new RegExp(`^/api/books/${ID}/(file|cover|progress|bookmarks|reaction|report)$`)))) {
+  if ((match = p.match(new RegExp(`^/api/books/${ID}/(file|cover|progress|bookmarks|reaction|report|text|summary|ask)$`)))) {
     const [, id, action] = match
     if (action === 'file' && (m === 'GET' || m === 'HEAD')) return books.bookFile(env, req, user, id)
     if (action === 'cover' && m === 'GET') return books.bookCover(env, user, id)
@@ -68,6 +69,10 @@ async function route(req: Request, env: Env, url: URL): Promise<Response> {
     if (action === 'bookmarks' && m === 'POST') return books.addBookmark(env, req, user, id)
     if (action === 'reaction' && m === 'PUT') return books.saveReaction(env, req, user, id)
     if (action === 'report' && m === 'POST') return books.reportBook(env, req, user, id)
+    if (action === 'text' && m === 'PUT') return ai.putText(env, req, user, id)
+    if (action === 'summary' && m === 'GET') return ai.getSummary(env, user, id)
+    if (action === 'summary' && m === 'POST') return ai.summaryStep(env, user, id)
+    if (action === 'ask' && m === 'POST') return ai.ask(env, req, user, id)
   }
   if ((match = p.match(new RegExp(`^/api/bookmarks/${ID}$`))) && m === 'DELETE') return books.deleteBookmark(env, user, match[1])
 

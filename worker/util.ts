@@ -2,7 +2,10 @@ export interface Env {
   DB: D1Database
   BOOKS: R2Bucket
   ASSETS: Fetcher
+  AI?: Ai
   OWNER_EMAIL: string
+  /** Set to "1" only for local testing without Cloudflare's AI service. */
+  AI_MOCK?: string
 }
 
 export class HttpError extends Error {

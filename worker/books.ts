@@ -17,6 +17,7 @@ type BookRow = {
   is_library: number
   is_hidden: number
   cover_key: string | null
+  text_status?: string
   created_at: string
 }
 
@@ -31,11 +32,12 @@ const toBook = (b: BookRow) => ({
   is_library: !!b.is_library,
   is_hidden: !!b.is_hidden,
   has_cover: !!b.cover_key,
+  text_status: b.text_status ?? 'none',
   created_at: b.created_at,
 })
 
 /** A user may open their own books, or shared-library books that aren't hidden. Owner sees all. */
-async function loadReadable(env: Env, user: User, id: string) {
+export async function loadReadable(env: Env, user: User, id: string) {
   const b = await env.DB.prepare('SELECT * FROM books WHERE id = ?').bind(id).first<BookRow>()
   if (!b) throw new HttpError(404, 'Book not found.')
   const allowed = b.owner_id === user.id || (b.is_library && !b.is_hidden) || user.is_owner
@@ -44,7 +46,7 @@ async function loadReadable(env: Env, user: User, id: string) {
 }
 
 /** Only the owner manages books (add, edit, delete, covers). Readers can only read. */
-async function loadOwnBook(env: Env, user: User, id: string) {
+export async function loadOwnBook(env: Env, user: User, id: string) {
   if (!user.is_owner) throw new HttpError(403, 'Only the owner can change books. To suggest a book, email the owner.')
   const b = await env.DB.prepare('SELECT * FROM books WHERE id = ?').bind(id).first<BookRow>()
   if (!b) throw new HttpError(404, 'Book not found.')
@@ -156,7 +158,10 @@ export async function updateBook(env: Env, req: Request, user: User, id: string)
 export async function deleteBook(env: Env, user: User, id: string) {
   const b = await loadOwnBook(env, user, id)
   await env.BOOKS.delete(b.cover_key ? [b.r2_key, b.cover_key] : [b.r2_key])
-  await env.DB.prepare('DELETE FROM books WHERE id = ?').bind(id).run()
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM chunk_fts WHERE book_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM books WHERE id = ?').bind(id),
+  ])
   if (b.owner_id !== user.id) await audit(env, user.id, 'book.delete', id)
   return json({ ok: true })
 }
@@ -338,6 +343,9 @@ export async function deleteAccount(env: Env, user: User) {
   const { results } = await env.DB.prepare('SELECT r2_key, cover_key FROM books WHERE owner_id = ?').bind(user.id).all<{ r2_key: string; cover_key: string | null }>()
   const keys = results.flatMap((r) => (r.cover_key ? [r.r2_key, r.cover_key] : [r.r2_key]))
   for (let i = 0; i < keys.length; i += 500) await env.BOOKS.delete(keys.slice(i, i + 500))
-  await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id).run() // cascades to everything else
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM chunk_fts WHERE book_id IN (SELECT id FROM books WHERE owner_id = ?)').bind(user.id),
+    env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id), // cascades to everything else
+  ])
   return json({ ok: true }, 200, { 'Set-Cookie': '__Host-bs_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' })
 }

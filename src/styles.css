@@ -317,7 +317,7 @@ a:hover > .cover { transform: translateY(-2px); }
 .zoom-val { font-size: 0.78rem; min-width: 38px; text-align: center; font-weight: 600; }
 @media (max-width: 640px) { .zoom-val { display: none; } .reader-bar { flex-wrap: wrap; } .reader-tools { width: 100%; justify-content: space-between; } }
 .reader-body { position: relative; display: flex; min-height: 0; }
-.reader-stage { position: relative; flex: 1; min-width: 0; min-height: 0; }
+.reader-stage { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
 .pdf-wrap { position: absolute; inset: 0; overflow: auto; display: grid; justify-items: center; align-content: start; padding: 12px 8px 12px; }
 .pdf-wrap.fit-page { align-content: center; }
 .pdf-page { box-shadow: 0 2px 16px rgba(0,0,0,0.12); background: #fff; max-width: none; border-radius: 4px; }
@@ -438,3 +438,42 @@ tr.suspended td { opacity: 0.55; }
 .pdf-wrap.theme-dark .hl-sentence, .pdf-wrap.theme-dark .hl-word { mix-blend-mode: normal; }
 .pdf-wrap.theme-dark .hl-sentence { background: rgb(165 147 255 / 0.28); }
 .pdf-wrap.theme-dark .hl-word { background: rgb(255 154 107 / 0.5); }
+
+/* AI summary & Ask panel */
+.ai-panel { width: min(400px, 92vw); align-content: start; grid-template-rows: auto 1fr; }
+.ai-tabs button { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; padding: 6px 12px; }
+.reader .ai-tabs { background: color-mix(in srgb, var(--r-ink) 8%, transparent); }
+.reader .ai-tabs button { color: color-mix(in srgb, var(--r-ink) 65%, transparent); }
+.reader .ai-tabs button.active { background: var(--r-bg); color: var(--r-ink); }
+.ai-body { display: grid; gap: 12px; align-content: start; font-size: 0.94rem; line-height: 1.6; }
+.ai-rich p { margin: 0 0 8px; }
+.ai-rich ul { margin: 0 0 10px; padding-left: 1.2em; }
+.ai-rich li { margin-bottom: 4px; }
+.ai-empty { display: grid; gap: 10px; justify-items: center; text-align: center; padding: 18px 6px; }
+.ai-empty p { margin: 0; }
+.ai-empty-icon { color: #5b3fd9; }
+.reader.theme-dark .ai-empty-icon { color: #a593ff; }
+.ai-progress { display: flex; gap: 10px; align-items: center; margin: 0; font-weight: 600; }
+.ai-sections h3 { font-size: 0.95rem; margin: 6px 0 8px; }
+.ai-sections details { border-top: 1px solid var(--r-line); padding: 8px 0; }
+.ai-sections summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; gap: 8px; align-items: baseline; }
+.ai-sections summary::-webkit-details-marker { display: none; }
+.ai-sections ul { margin: 6px 0 0; padding-left: 1.2em; }
+.part-no { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 7px; font-size: 12px; background: rgb(91 63 217 / 0.12); color: #5b3fd9; }
+.reader.theme-dark .part-no { background: rgb(165 147 255 / 0.18); color: #a593ff; }
+.ai-chat { grid-template-rows: auto; }
+.suggest { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.reader .suggest .chip { background: transparent; color: inherit; border-color: var(--r-line); }
+.qa { display: grid; gap: 6px; }
+.qa .q { justify-self: end; margin: 0; max-width: 88%; padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: #5b3fd9; color: #fff; font-weight: 500; }
+.qa .a { padding: 10px 12px; border-radius: 14px 14px 14px 4px; background: color-mix(in srgb, var(--r-ink) 6%, transparent); }
+.qa .a.err { color: #c03a2b; }
+.page-ref { border: 0; background: rgb(91 63 217 / 0.12); color: #5b3fd9; border-radius: 6px; padding: 0 6px; font: inherit; font-size: 0.85em; font-weight: 700; cursor: pointer; }
+.reader.theme-dark .page-ref { color: #a593ff; background: rgb(165 147 255 / 0.18); }
+.sources { margin-top: 6px; font-size: 0.82rem; }
+.sources summary { cursor: pointer; color: color-mix(in srgb, var(--r-ink) 60%, transparent); }
+.sources p { margin: 6px 0 0; color: color-mix(in srgb, var(--r-ink) 70%, transparent); }
+.ask-form { display: flex; gap: 8px; position: sticky; bottom: 0; padding-top: 6px; background: var(--r-bar); }
+.ask-form input { background: var(--r-bg) !important; color: var(--r-ink) !important; border-color: var(--r-line) !important; }
+.ai-panel .fineprint { color: color-mix(in srgb, var(--r-ink) 55%, transparent); }
+.ai-panel .error { background: transparent; padding: 0; }

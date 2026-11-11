@@ -106,6 +106,22 @@ export const SCHEMA = [
     target TEXT,
     created_at TEXT NOT NULL
   )`,
+  // Book text, split into passages, with full-text search for "Ask the book".
+  `CREATE VIRTUAL TABLE IF NOT EXISTS chunk_fts USING fts5(content, book_id UNINDEXED, idx UNINDEXED, label UNINDEXED, tokenize='porter unicode61')`,
+  `CREATE TABLE IF NOT EXISTS summaries (
+    book_id TEXT PRIMARY KEY REFERENCES books(id) ON DELETE CASCADE,
+    sections TEXT NOT NULL DEFAULT '[]',
+    parts INTEGER NOT NULL DEFAULT 0,
+    overview TEXT,
+    model TEXT,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS ai_usage (
+    day TEXT NOT NULL,
+    key TEXT NOT NULL,
+    count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, key)
+  )`,
   `INSERT OR IGNORE INTO genres (slug, name, sort) VALUES
     ('business','Business & Management',10),('self-help','Self-help & Productivity',20),
     ('technology','Technology & AI',30),('product','Product Management',40),
@@ -120,4 +136,6 @@ export const SCHEMA = [
 // Changes to existing tables. Each runs once; "duplicate column" errors mean it's already applied.
 export const MIGRATIONS = [
   `ALTER TABLE books ADD COLUMN cover_key TEXT`,
+  `ALTER TABLE books ADD COLUMN text_status TEXT NOT NULL DEFAULT 'none'`,
+  `ALTER TABLE books ADD COLUMN text_chars INTEGER NOT NULL DEFAULT 0`,
 ]

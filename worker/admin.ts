@@ -101,7 +101,10 @@ export async function resolveReport(env: Env, req: Request, owner: User, reportI
   } else if (action === 'remove') {
     const b = await env.DB.prepare('SELECT r2_key, cover_key FROM books WHERE id = ?').bind(r.book_id).first<{ r2_key: string; cover_key: string | null }>()
     if (b) await env.BOOKS.delete(b.cover_key ? [b.r2_key, b.cover_key] : [b.r2_key])
-    await env.DB.prepare('DELETE FROM books WHERE id = ?').bind(r.book_id).run() // reports cascade away
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM chunk_fts WHERE book_id = ?').bind(r.book_id),
+      env.DB.prepare('DELETE FROM books WHERE id = ?').bind(r.book_id), // reports cascade away
+    ])
   } else {
     throw new HttpError(400, 'Unknown action.')
   }

@@ -47,6 +47,8 @@ export default function Library() {
   const [coverVersion, setCoverVersion] = useState<Record<string, number>>({})
   const [coverJob, setCoverJob] = useState<{ done: number; total: number } | null>(null)
   const coverJobRunning = useRef(false)
+  const [textJob, setTextJob] = useState<{ done: number; total: number } | null>(null)
+  const textJobRunning = useRef(false)
 
   const load = useCallback(async () => {
     try {
@@ -83,6 +85,28 @@ export default function Library() {
       coverJobRunning.current = false
     })
   }, [books, loading, isOwner])
+
+  // After covers, prepare each book's text for AI summaries and "Ask the book" (owner only, once per book).
+  useEffect(() => {
+    if (!isOwner || loading || coverJob || coverJobRunning.current || textJobRunning.current) return
+    const todo = books.filter((b) => b.text_status === 'none' || b.text_status === 'processing')
+    if (!todo.length) return
+    textJobRunning.current = true
+    setTextJob({ done: 0, total: todo.length })
+    import('../lib/booktext').then(async ({ prepareText }) => {
+      let done = 0
+      for (const b of todo) {
+        try {
+          await Promise.race([prepareText(b), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 180_000))])
+        } catch { /* skipped; tried again next visit */ }
+        done++
+        setTextJob({ done, total: todo.length })
+      }
+    }).finally(() => {
+      setTextJob(null)
+      load()
+    })
+  }, [books, loading, coverJob, isOwner, load])
 
   const genreName = useMemo(() => Object.fromEntries(genres.map((g) => [g.slug, g.name])), [genres])
 
@@ -134,6 +158,11 @@ export default function Library() {
       {coverJob && (
         <p className="cover-job" role="status">
           <span className="spinner" aria-hidden /> Adding book covers… {coverJob.done} of {coverJob.total}
+        </p>
+      )}
+      {textJob && (
+        <p className="cover-job" role="status">
+          <span className="spinner" aria-hidden /> Preparing books for AI summaries… {textJob.done} of {textJob.total}
         </p>
       )}
 
