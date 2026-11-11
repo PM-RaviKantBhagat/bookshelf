@@ -48,14 +48,24 @@ jobs:
       - name: Sign the APK
         working-directory: android
         run: |
-          set -o pipefail
-          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          UNSIGNED=$(ls twa/app/build/outputs/apk/release/*.apk | head -1)
-          "$BT/zipalign" -p -f 4 "$UNSIGNED" aligned.apk
-          "$BT/apksigner" sign --ks bookshelf.keystore --ks-key-alias bookshelf \
-            --ks-pass file:keystore-password.txt --key-pass file:keystore-password.txt \
-            --out bookshelf.apk aligned.apk
-          "$BT/apksigner" verify --print-certs bookshelf.apk 2>&1 | tee ../ci-logs/4-sign.log
+          {
+            set -ex
+            # Newest installed build-tools that actually contain apksigner and zipalign
+            BT=""
+            for d in $(ls -d "$ANDROID_HOME"/build-tools/* | sort -V -r); do
+              if [ -x "$d/apksigner" ] && [ -x "$d/zipalign" ]; then BT="$d"; break; fi
+            done
+            echo "Using build-tools: $BT"
+            find twa/app/build/outputs -name '*.apk'
+            UNSIGNED=$(find twa/app/build/outputs/apk/release -name '*.apk' | head -1)
+            "$BT/zipalign" -p -f 4 "$UNSIGNED" aligned.apk
+            "$BT/apksigner" sign --ks bookshelf.keystore --ks-key-alias bookshelf \
+              --ks-pass file:keystore-password.txt --key-pass file:keystore-password.txt \
+              --out bookshelf.apk aligned.apk
+            "$BT/apksigner" verify --print-certs bookshelf.apk
+            ls -la bookshelf.apk
+          } > ../ci-logs/4-sign.log 2>&1 || { cat ../ci-logs/4-sign.log; exit 1; }
+          cat ../ci-logs/4-sign.log
 
       - name: Publish the APK to the website
         run: |
