@@ -41,6 +41,7 @@ export const SCHEMA = [
     file_size INTEGER NOT NULL,
     is_library INTEGER NOT NULL DEFAULT 0,
     is_hidden INTEGER NOT NULL DEFAULT 0,
+    cover_key TEXT,
     created_at TEXT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS books_owner ON books(owner_id)`,
@@ -114,4 +115,9 @@ export const SCHEMA = [
     ('psychology','Psychology',110),('philosophy','Philosophy & Spirituality',120),
     ('fiction','Fiction',130),('classics','Classics',135),('education','Education & Career',140),
     ('guides','Guides & How-to',150),('other','Other',999)`,
+]
+
+// Changes to existing tables. Each runs once; "duplicate column" errors mean it's already applied.
+export const MIGRATIONS = [
+  `ALTER TABLE books ADD COLUMN cover_key TEXT`,
 ]

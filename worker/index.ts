@@ -1,12 +1,16 @@
 import { changePassword, getUser, login, logout, publicUser, requireOwner, requireUser, signup, updateProfile } from './auth'
 import * as books from './books'
 import * as admin from './admin'
-import { SCHEMA } from './schema'
+import { MIGRATIONS, SCHEMA } from './schema'
 import { HttpError, json, type Env } from './util'
 
 let schemaReady: Promise<unknown> | null = null
 function ensureSchema(env: Env) {
-  schemaReady ??= env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s))).catch((e) => {
+  schemaReady ??= env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s))).then(async () => {
+    for (const m of MIGRATIONS) {
+      try { await env.DB.prepare(m).run() } catch { /* already applied */ }
+    }
+  }).catch((e) => {
     schemaReady = null
     throw e
   })
@@ -55,9 +59,11 @@ async function route(req: Request, env: Env, url: URL): Promise<Response> {
     if (m === 'PATCH') return books.updateBook(env, req, user, match[1])
     if (m === 'DELETE') return books.deleteBook(env, user, match[1])
   }
-  if ((match = p.match(new RegExp(`^/api/books/${ID}/(file|progress|bookmarks|reaction|report)$`)))) {
+  if ((match = p.match(new RegExp(`^/api/books/${ID}/(file|cover|progress|bookmarks|reaction|report)$`)))) {
     const [, id, action] = match
-    if (action === 'file' && m === 'GET') return books.bookFile(env, user, id)
+    if (action === 'file' && (m === 'GET' || m === 'HEAD')) return books.bookFile(env, req, user, id)
+    if (action === 'cover' && m === 'GET') return books.bookCover(env, user, id)
+    if (action === 'cover' && m === 'PUT') return books.uploadCover(env, req, user, id)
     if (action === 'progress' && m === 'PUT') return books.saveProgress(env, req, user, id)
     if (action === 'bookmarks' && m === 'POST') return books.addBookmark(env, req, user, id)
     if (action === 'reaction' && m === 'PUT') return books.saveReaction(env, req, user, id)

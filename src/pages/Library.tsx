@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, type Book, type Genre, type Progress } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -9,12 +9,20 @@ import EditBook from '../components/EditBook'
 
 type Tab = 'mine' | 'library'
 
-function Cover({ book, pct }: { book: Book; pct?: number }) {
+function Cover({ book, pct, version }: { book: Book; pct?: number; version?: number }) {
+  const [failed, setFailed] = useState(false)
+  const showImage = book.has_cover && !failed
   return (
-    <div className="cover" style={{ background: coverGradient(book.title) }}>
-      <span className="cover-format">{book.format.toUpperCase()}</span>
-      <span className="cover-title">{book.title}</span>
-      {book.author && <span className="cover-author">{book.author}</span>}
+    <div className={`cover ${showImage ? 'has-image' : ''}`} style={showImage ? undefined : { background: coverGradient(book.title) }}>
+      {showImage ? (
+        <img src={api.coverUrl(book.id, version)} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
+      ) : (
+        <>
+          <span className="cover-format">{book.format.toUpperCase()}</span>
+          <span className="cover-title">{book.title}</span>
+          {book.author && <span className="cover-author">{book.author}</span>}
+        </>
+      )}
       {pct !== undefined && pct > 0 && (
         <span className="cover-progress" aria-label={`${Math.round(pct)}% read`}><span style={{ width: `${pct}%` }} /></span>
       )}
@@ -34,6 +42,9 @@ export default function Library() {
   const [loading, setLoading] = useState(true)
   const [showUpload, setShowUpload] = useState(false)
   const [editing, setEditing] = useState<Book | null>(null)
+  const [coverVersion, setCoverVersion] = useState<Record<string, number>>({})
+  const [coverJob, setCoverJob] = useState<{ done: number; total: number } | null>(null)
+  const coverJobRunning = useRef(false)
 
   const load = useCallback(async () => {
     try {
@@ -46,6 +57,30 @@ export default function Library() {
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  // Books without a cover get one made automatically: page 1 of a PDF, or the EPUB's own cover.
+  // Only for books this person may change (their uploads; the owner also does shared books).
+  useEffect(() => {
+    if (loading || coverJobRunning.current) return
+    const candidates = books.filter((b) => !b.has_cover && (b.owner_id === uid || user?.is_owner))
+    if (!candidates.length) return
+    coverJobRunning.current = true
+    import('../lib/covers').then(({ fillMissingCovers, needsCover }) => {
+      const missing = needsCover(candidates)
+      if (!missing.length) return
+      setCoverJob({ done: 0, total: missing.length })
+      return fillMissingCovers(missing, (id, made, done, total) => {
+        setCoverJob({ done, total })
+        if (made) {
+          setBooks((prev) => prev.map((b) => (b.id === id ? { ...b, has_cover: true } : b)))
+          setCoverVersion((v) => ({ ...v, [id]: Date.now() }))
+        }
+      })
+    }).finally(() => {
+      setCoverJob(null)
+      coverJobRunning.current = false
+    })
+  }, [books, loading, uid, user?.is_owner])
 
   const genreName = useMemo(() => Object.fromEntries(genres.map((g) => [g.slug, g.name])), [genres])
 
@@ -86,13 +121,19 @@ export default function Library() {
         <button className="btn-accent" onClick={() => setShowUpload(true)}><Plus size={18} /> Upload books</button>
       </div>
 
+      {coverJob && (
+        <p className="cover-job" role="status">
+          <span className="spinner" aria-hidden /> Adding book covers… {coverJob.done} of {coverJob.total}
+        </p>
+      )}
+
       {continueReading.length > 0 && (
         <section>
           <h2 className="section-title">Continue reading</h2>
           <div className="continue-row">
             {continueReading.map((b) => (
               <Link key={b.id} to={`/read/${b.id}`} className="continue-card">
-                <Cover book={b} pct={progress[b.id].pct} />
+                <Cover book={b} pct={progress[b.id].pct} version={coverVersion[b.id]} />
                 <div className="continue-text">
                   <strong>{b.title}</strong>
                   <span className="bar"><span style={{ width: `${progress[b.id].pct}%` }} /></span>
@@ -147,7 +188,7 @@ export default function Library() {
               const mine = b.owner_id === uid
               return (
                 <article key={b.id} className="book card">
-                  <Link to={`/read/${b.id}`} aria-label={`Read ${b.title}`}><Cover book={b} pct={progress[b.id]?.pct} /></Link>
+                  <Link to={`/read/${b.id}`} aria-label={`Read ${b.title}`}><Cover book={b} pct={progress[b.id]?.pct} version={coverVersion[b.id]} /></Link>
                   <div className="book-meta">
                     <Link to={`/read/${b.id}`} className="book-title">{b.title}</Link>
                     <span className="muted">{genreName[b.genre] ?? b.genre}{b.is_library && tab === 'mine' ? ' · Shared' : ''}</span>

@@ -22,6 +22,7 @@ export type Book = {
   file_size: number
   is_library: boolean
   is_hidden: boolean
+  has_cover: boolean
   created_at: string
 }
 export type Progress = { book_id?: string; location: string; pct: number; updated_at: string }
@@ -41,7 +42,7 @@ async function request<T>(method: string, path: string, body?: unknown, raw?: Bl
   let payload: BodyInit | undefined
   if (raw) {
     payload = raw
-    headers['Content-Type'] = 'application/octet-stream'
+    headers['Content-Type'] = raw.type && raw.type.startsWith('image/') ? raw.type : 'application/octet-stream'
   } else if (body !== undefined) {
     payload = JSON.stringify(body)
     headers['Content-Type'] = 'application/json'
@@ -81,6 +82,9 @@ export const api = {
     if (!res.ok) throw new ApiError(res.status, 'The book file could not be opened.')
     return res.arrayBuffer()
   },
+  uploadCover: (id: string, image: Blob) => request<{ ok: true }>('PUT', `/api/books/${id}/cover`, undefined, image),
+  coverUrl: (id: string, version = 0) => `/api/books/${id}/cover${version ? `?v=${version}` : ''}`,
+  fileUrl: (id: string) => `/api/books/${id}/file`,
   saveProgress: (id: string, location: string, pct: number) => request<{ ok: true }>('PUT', `/api/books/${id}/progress`, { location, pct }),
   addBookmark: (id: string, b: { location: string; pct: number; label: string }) => request<{ bookmark: Bookmark }>('POST', `/api/books/${id}/bookmarks`, b),
   deleteBookmark: (bookmarkId: string) => request<{ ok: true }>('DELETE', `/api/bookmarks/${bookmarkId}`, {}),

@@ -17,6 +17,7 @@ type BookRow = {
   file_size: number
   is_library: number
   is_hidden: number
+  cover_key: string | null
   created_at: string
 }
 
@@ -30,6 +31,7 @@ const toBook = (b: BookRow) => ({
   file_size: b.file_size,
   is_library: !!b.is_library,
   is_hidden: !!b.is_hidden,
+  has_cover: !!b.cover_key,
   created_at: b.created_at,
 })
 
@@ -151,22 +153,83 @@ export async function updateBook(env: Env, req: Request, user: User, id: string)
 
 export async function deleteBook(env: Env, user: User, id: string) {
   const b = await loadOwnBook(env, user, id)
-  await env.BOOKS.delete(b.r2_key)
+  await env.BOOKS.delete(b.cover_key ? [b.r2_key, b.cover_key] : [b.r2_key])
   await env.DB.prepare('DELETE FROM books WHERE id = ?').bind(id).run()
   if (b.owner_id !== user.id) await audit(env, user.id, 'book.delete', id)
   return json({ ok: true })
 }
 
-export async function bookFile(env: Env, user: User, id: string) {
+/** Serves the book file. Supports partial (Range) requests so a PDF's first page loads quickly. */
+export async function bookFile(env: Env, req: Request, user: User, id: string) {
   const b = await loadReadable(env, user, id)
+  const type = b.format === 'pdf' ? 'application/pdf' : 'application/epub+zip'
+  const base = {
+    'Content-Type': type,
+    'Accept-Ranges': 'bytes',
+    'Content-Disposition': 'inline',
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; sandbox",
+  }
+  if (req.method === 'HEAD') {
+    const head = await env.BOOKS.head(b.r2_key)
+    if (!head) throw new HttpError(404, 'The book file is missing.')
+    return new Response(null, { headers: { ...base, 'Content-Length': String(head.size) } })
+  }
+  const range = req.headers.get('Range')
+  const m = range?.match(/^bytes=(\d+)-(\d*)$/)
+  if (m) {
+    const start = Number(m[1])
+    const end = m[2] ? Number(m[2]) : undefined
+    const obj = await env.BOOKS.get(b.r2_key, { range: end !== undefined ? { offset: start, length: end - start + 1 } : { offset: start } })
+    if (!obj) throw new HttpError(404, 'The book file is missing.')
+    const last = end !== undefined ? Math.min(end, obj.size - 1) : obj.size - 1
+    if (start >= obj.size) return new Response(null, { status: 416, headers: { ...base, 'Content-Range': `bytes */${obj.size}` } })
+    return new Response((obj as R2ObjectBody).body, {
+      status: 206,
+      headers: { ...base, 'Content-Range': `bytes ${start}-${last}/${obj.size}`, 'Content-Length': String(last - start + 1) },
+    })
+  }
   const obj = await env.BOOKS.get(b.r2_key)
   if (!obj) throw new HttpError(404, 'The book file is missing.')
+  return new Response(obj.body, { headers: { ...base, 'Content-Length': String(obj.size) } })
+}
+
+const MAX_COVER = 600 * 1024
+
+/** Identify a real image from its first bytes. */
+function sniffImage(bytes: Uint8Array): string | null {
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg'
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'image/png'
+  const ascii = String.fromCharCode(...bytes.slice(0, 12))
+  if (ascii.startsWith('RIFF') && ascii.slice(8, 12) === 'WEBP') return 'image/webp'
+  return null
+}
+
+/** Saves a cover thumbnail. Allowed for the book's uploader, or the app owner for shared books. */
+export async function uploadCover(env: Env, req: Request, user: User, id: string) {
+  const b = await loadOwnBook(env, user, id)
+  await rateLimit(env, `cover:${user.id}`, 300, 3600)
+  if (Number(req.headers.get('Content-Length') ?? 0) > MAX_COVER) throw new HttpError(413, 'Cover image is too large.')
+  const buf = await req.arrayBuffer()
+  if (!buf.byteLength || buf.byteLength > MAX_COVER) throw new HttpError(413, 'Cover image is too large.')
+  const type = sniffImage(new Uint8Array(buf.slice(0, 16)))
+  if (!type) throw new HttpError(415, 'Cover must be a JPEG, PNG or WebP image.')
+  const key = `covers/${b.id}`
+  await env.BOOKS.put(key, buf, { httpMetadata: { contentType: type } })
+  await env.DB.prepare('UPDATE books SET cover_key = ? WHERE id = ?').bind(key, id).run()
+  return json({ ok: true })
+}
+
+export async function bookCover(env: Env, user: User, id: string) {
+  const b = await loadReadable(env, user, id)
+  if (!b.cover_key) throw new HttpError(404, 'No cover.')
+  const obj = await env.BOOKS.get(b.cover_key)
+  if (!obj) throw new HttpError(404, 'No cover.')
   return new Response(obj.body, {
     headers: {
-      'Content-Type': b.format === 'pdf' ? 'application/pdf' : 'application/epub+zip',
-      'Content-Length': String(obj.size),
-      'Content-Disposition': 'inline',
-      'Cache-Control': 'private, no-store',
+      'Content-Type': obj.httpMetadata?.contentType ?? 'image/jpeg',
+      'Cache-Control': 'private, max-age=86400',
       'X-Content-Type-Options': 'nosniff',
       'Content-Security-Policy': "default-src 'none'; sandbox",
     },
@@ -270,8 +333,9 @@ export async function logActivity(env: Env, req: Request, user: User) {
 /** Permanently deletes the user's account, files and all their data. */
 export async function deleteAccount(env: Env, user: User) {
   if (user.is_owner) throw new HttpError(400, 'The owner account cannot be deleted from the app.')
-  const { results } = await env.DB.prepare('SELECT r2_key FROM books WHERE owner_id = ?').bind(user.id).all<{ r2_key: string }>()
-  for (let i = 0; i < results.length; i += 500) await env.BOOKS.delete(results.slice(i, i + 500).map((r) => r.r2_key))
+  const { results } = await env.DB.prepare('SELECT r2_key, cover_key FROM books WHERE owner_id = ?').bind(user.id).all<{ r2_key: string; cover_key: string | null }>()
+  const keys = results.flatMap((r) => (r.cover_key ? [r.r2_key, r.cover_key] : [r.r2_key]))
+  for (let i = 0; i < keys.length; i += 500) await env.BOOKS.delete(keys.slice(i, i + 500))
   await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id).run() // cascades to everything else
   return json({ ok: true }, 200, { 'Set-Cookie': '__Host-bs_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' })
 }

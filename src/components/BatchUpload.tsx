@@ -51,12 +51,18 @@ export default function BatchUpload({ genres, onClose, onDone }: { genres: Genre
       if (item.status !== 'ready') continue
       update(item.key, { status: 'uploading' })
       try {
-        await api.upload(item.file, {
+        const { book } = await api.upload(item.file, {
           title: item.title.trim() || titleFromFilename(item.file.name),
           author: item.author.trim(),
           genre: item.genre,
           library: isOwner && toLibrary,
         })
+        // Make the cover from the local file straight away (no download needed).
+        try {
+          const { coverFromFile } = await import('../lib/covers')
+          const cover = await coverFromFile(item.file, book.format)
+          if (cover) await api.uploadCover(book.id, cover)
+        } catch { /* the book still uploads; it just keeps a colour cover */ }
         update(item.key, { status: 'done' })
       } catch (e) {
         update(item.key, { status: 'error', error: e instanceof Error ? e.message : 'Upload failed' })
