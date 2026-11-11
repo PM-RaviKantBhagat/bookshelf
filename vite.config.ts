@@ -28,6 +28,10 @@ export default defineConfig({
         // Book files are large and private; they are never cached by the service worker.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        // Replace old versions as soon as a new one is deployed.
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],
