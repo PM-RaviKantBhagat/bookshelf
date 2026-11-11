@@ -1,0 +1,80 @@
+# Builds the Bookshelf Android app (APK) and publishes it to the website at
+# /downloads/bookshelf.apk. Runs when anything in android/ changes, or on demand
+# (GitHub → Actions → "Android app" → Run workflow).
+name: Android app
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: android-build
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Generate the Android project from the live site
+        working-directory: android
+        run: |
+          set -o pipefail
+          mkdir -p ../ci-logs
+          npm install --no-audit --no-fund 2>&1 | tee ../ci-logs/1-npm.log
+          node build.mjs https://bookshelf.ravikantbhagat997.workers.dev twa ${{ github.run_number }} 2>&1 | tee ../ci-logs/2-generate.log
+
+      - name: Build the APK
+        working-directory: android/twa
+        run: |
+          set -o pipefail
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee ../../ci-logs/3-gradle.log
+
+      - name: Sign the APK
+        working-directory: android
+        run: |
+          set -o pipefail
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          UNSIGNED=$(ls twa/app/build/outputs/apk/release/*.apk | head -1)
+          "$BT/zipalign" -p -f 4 "$UNSIGNED" aligned.apk
+          "$BT/apksigner" sign --ks bookshelf.keystore --ks-key-alias bookshelf \
+            --ks-pass file:keystore-password.txt --key-pass file:keystore-password.txt \
+            --out bookshelf.apk aligned.apk
+          "$BT/apksigner" verify --print-certs bookshelf.apk 2>&1 | tee ../ci-logs/4-sign.log
+
+      - name: Publish the APK to the website
+        run: |
+          mkdir -p public/downloads
+          cp android/bookshelf.apk public/downloads/bookshelf.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/downloads/bookshelf.apk
+          git commit -m "Android app build ${{ github.run_number }}" || { echo "No change"; exit 0; }
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Save the build log if something failed
+        if: failure()
+        run: |
+          cd ci-logs 2>/dev/null || exit 0
+          git init -q -b ci-logs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tail -c 200000 3-gradle.log > 3-gradle-tail.log 2>/dev/null || true
+          git add -A && git commit -qm "Failed Android build ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-logs:ci-logs

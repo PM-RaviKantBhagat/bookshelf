@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { Smartphone } from 'lucide-react'
 import { getTheme, setTheme, type ThemeChoice } from '../lib/theme'
 
 const CODES = ['+91', '+1', '+44', '+61', '+65', '+971', '+49', '+33']
@@ -63,6 +64,15 @@ export default function Settings() {
             return 'Your details are saved.'
           })}>Save details</button>
         </div>
+      </section>
+
+      <section className="card form-grid">
+        <h2>Android app</h2>
+        <p className="muted" style={{ margin: 0 }}>
+          Install Bookshelf on your Android phone. Open this page on the phone, tap the button, then open the downloaded file.
+          If Android asks, allow installing from your browser (Settings → Install unknown apps).
+        </p>
+        <div><a className="btn-primary" href="/downloads/bookshelf.apk" download="bookshelf.apk"><Smartphone size={18} /> Download for Android</a></div>
       </section>
 
       <section className="card form-grid">

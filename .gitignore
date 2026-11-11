@@ -27,3 +27,5 @@ dist-ssr
 .wrangler
 .dev.vars
 wrangler.local.jsonc
+android/node_modules
+android/twa

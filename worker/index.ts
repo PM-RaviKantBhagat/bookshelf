@@ -90,9 +90,20 @@ async function route(req: Request, env: Env, url: URL): Promise<Response> {
   throw new HttpError(404, 'Not found.')
 }
 
+// Proves to Android that the Bookshelf app and this website belong together,
+// so the app opens full-screen without a browser bar.
+const ANDROID_PACKAGE = 'com.ravikantbhagat.bookshelf'
+const ANDROID_CERT_SHA256 = '69:08:32:CA:52:C0:69:91:24:9C:48:A7:7D:A3:F2:A8:8B:65:DF:BB:39:0C:E7:40:C0:B8:C5:51:26:63:B2:DA'
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url)
+    if (url.pathname === '/.well-known/assetlinks.json') {
+      return json([{
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: { namespace: 'android_app', package_name: ANDROID_PACKAGE, sha256_cert_fingerprints: [ANDROID_CERT_SHA256] },
+      }], 200, { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' })
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req)
     try {
       checkCsrf(req, url)
