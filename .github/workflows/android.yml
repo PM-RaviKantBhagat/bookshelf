@@ -71,17 +71,20 @@ jobs:
         run: |
           {
             set -ex
-            mkdir -p public/downloads
-            cp android/bookshelf.apk public/downloads/bookshelf.apk
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add public/downloads/bookshelf.apk
-            if git diff --cached --quiet; then echo "No change"; exit 0; fi
-            git commit -m "Android app build ${{ github.run_number }}"
+            git config --global user.name "github-actions[bot]"
+            git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
             for attempt in 1 2 3; do
+              rm -rf "$RUNNER_TEMP/pub"; git worktree prune
               git fetch origin main
-              git rebase origin/main && git push origin HEAD:main && exit 0
-              git rebase --abort || true
+              git worktree add --detach "$RUNNER_TEMP/pub" FETCH_HEAD
+              mkdir -p "$RUNNER_TEMP/pub/public/downloads"
+              cp android/bookshelf.apk "$RUNNER_TEMP/pub/public/downloads/bookshelf.apk"
+              cd "$RUNNER_TEMP/pub"
+              git add public/downloads/bookshelf.apk
+              if git diff --cached --quiet; then echo "No change"; exit 0; fi
+              git commit -m "Android app build ${{ github.run_number }}"
+              git push origin HEAD:main && exit 0
+              cd "$GITHUB_WORKSPACE"
               sleep 5
             done
             exit 1
