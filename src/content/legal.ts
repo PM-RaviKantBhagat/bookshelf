@@ -132,9 +132,7 @@ Complaints are acknowledged within 24 hours and resolved within 15 days. If you 
 
 I built ${A} because I learn best from books, and I wanted one place to read, understand and listen to them on my own time.
 
-My career started in hospitality: I studied Hospitality Management at NSHM Knowledge Campus and worked at ITC Hotels, IHCL and Awfis, where I learned what good service feels like. I moved into B2B tech sales and now lead a sales development team, working with global SaaS buyers every day. I'm also building PM Launchpad, an app that helps people from non-technical backgrounds become AI product managers.
-
-I'm based in Bengaluru and happy to hear from readers, authors, publishers and anyone who wants to collaborate.
+My career started in hospitality: I studied Hospitality Management at NSHM Knowledge Campus and worked at ITC Hotels, IHCL and Awfis, where I learned what good service feels like. I moved into B2B tech sales and now lead a sales development team, working with global SaaS buyers every day.
 
 - **Email:** [${OWNER.email}](mailto:${OWNER.email})
 - **LinkedIn:** ${linkedinLine}`,
