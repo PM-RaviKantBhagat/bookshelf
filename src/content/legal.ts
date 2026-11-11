@@ -26,31 +26,28 @@ export const LEGAL: Record<string, { title: string; body: string }> = {
 
 **4. Your account.** You must give accurate details (name, email and phone number; a LinkedIn profile link is optional) and keep your login secure. You are responsible for activity on your account. Tell me at once if you suspect misuse.
 
-**5. Books you upload.**
-- You may upload only books you have the right to use: books you own in DRM-free form, public-domain works, or works you created or are licensed to use.
-- Your uploads stay private to your account. They are never shown to other users.
-- You keep all rights in your uploads. You give the Owner a limited licence to store, process and display them to you, and to run the App's features on them (reading, bookmarks, summaries, questions and answers, audio). This licence ends when you delete the book or your account.
-- Do not upload pirated, DRM-stripped or unlawful material. See the Copyright and Takedown Policy.
+**5. Books on Bookshelf.** Only the Owner adds books. Readers cannot upload files. Every book is reviewed by the Owner before it appears, and the Owner may decline or remove any book.
 
-**6. The Owner's library.** Books the Owner places in the shared library are offered for personal reading inside the App only. You may not download, copy, redistribute or resell them.
+- **Suggesting a book:** you can email the Owner to suggest a title or send a file. Send only books you own the rights to, public-domain works, or openly licensed works. Never send pirated, DRM-stripped, adult or unlawful material. Sending a file gives the Owner permission to review it and, if accepted, to make it available to readers inside the App.
+- **Personal use only:** books are offered for personal reading and listening inside the App. You may not download, copy, redistribute or resell them.
 
-**7. AI features.** Summaries, answers and audio are generated automatically and can be incomplete or wrong. They help you understand a book; they do not replace it, and they are not professional (legal, medical, financial or other) advice.
+**6. Read-aloud and AI features.** Read-aloud audio, summaries and answers are generated automatically and can be incomplete or wrong. They help you understand a book; they do not replace it, and they are not professional (legal, medical, financial or other) advice.
 
-**8. Acceptable use.** You must not: break the law; infringe anyone's rights; attempt to access other users' data or the App's systems without permission; scrape, reverse-engineer or overload the App; or use it to build a competing service.
+**7. Acceptable use.** You must not: break the law; infringe anyone's rights; attempt to access other users' data or the App's systems without permission; scrape, reverse-engineer or overload the App; or use it to build a competing service.
 
-**9. Free and paid plans.** Some features may have usage limits or require payment. Prices, limits and refund terms will be shown before you pay. I may change plans with reasonable notice.
+**8. Free and paid plans.** Some features may have usage limits or require payment. Prices, limits and refund terms will be shown before you pay. I may change plans with reasonable notice.
 
-**10. Suspension and termination.** You can permanently delete your account at any time from the Account page. I may suspend or close accounts that breach these Terms, especially for copyright infringement, after notice where practical.
+**9. Suspension and termination.** You can permanently delete your account at any time from the Account page. I may suspend or close accounts that breach these Terms, especially for copyright infringement, after notice where practical.
 
-**11. Availability.** The App is provided "as is". I work to keep it running and your data safe, but I do not guarantee it will be uninterrupted or error-free. Keep your own copies of your books.
+**10. Availability.** The App is provided "as is". I work to keep it running and your data safe, but I do not guarantee it will be uninterrupted or error-free. Keep your own copies of anything important to you.
 
-**12. Limitation of liability.** To the extent the law allows, the Owner is not liable for indirect or consequential losses. Total liability for any claim is limited to the amount you paid for the App in the 12 months before the claim, or ₹1,000 if you paid nothing.
+**11. Limitation of liability.** To the extent the law allows, the Owner is not liable for indirect or consequential losses. Total liability for any claim is limited to the amount you paid for the App in the 12 months before the claim, or ₹1,000 if you paid nothing.
 
-**13. Changes.** I may update these Terms. Material changes will be notified in the App or by email at least 15 days before they take effect.
+**12. Changes.** I may update these Terms. Material changes will be notified in the App or by email at least 15 days before they take effect.
 
-**14. Governing law.** These Terms are governed by the laws of India. Courts in Bengaluru, Karnataka have exclusive jurisdiction.
+**13. Governing law.** These Terms are governed by the laws of India. Courts in Bengaluru, Karnataka have exclusive jurisdiction.
 
-**15. Contact and grievances.** See the [Contact](/contact) page.`,
+**14. Contact and grievances.** See the [Contact](/contact) page.`,
   },
 
   privacy: {
@@ -61,7 +58,7 @@ ${OWNER.name}, sole owner of ${A}, is the Data Fiduciary for your personal data 
 
 ## What I collect and why
 - **Account details:** name, email, phone number, an optional LinkedIn profile link, and your password (stored only as a one-way scrambled hash that nobody, including me, can read), to create your account, log you in and contact you about it.
-- **Your books:** files you upload, their titles, authors and genres, to store and show them to you and run the App's features.
+- **Book requests:** anything you email the Owner when suggesting a book, used only to review the request and reply to you.
 - **Reading activity:** books opened, pages read, time spent, bookmarks, likes, ratings and any reports you send, to resume where you left off, show your progress and improve the library.
 - **AI and audio requests:** questions you ask, summaries and audio generated, to answer you and keep results so you don't wait twice.
 - **Device and log data:** device type, app version, IP address, error logs, for security, fixing bugs and preventing abuse.
@@ -69,7 +66,7 @@ ${OWNER.name}, sole owner of ${A}, is the Data Fiduciary for your personal data 
 I do not sell your data, and I do not use it for third-party advertising.
 
 ## What the Owner can see
-I run an owner dashboard to manage the App. It shows each user's name, email, phone number, LinkedIn link (if given), sign-up date, time spent in the App, and which books they read, like or abandon, including the titles of books they upload. I use this only to run, support and improve the App. I do not open or read the contents of your private uploads unless you ask me to for support, or the law requires it.
+I run an owner dashboard to manage the App. It shows each user's name, email, phone number, LinkedIn link (if given), sign-up date, time spent in the App, and which books they read, like or abandon. I use this only to run, support and improve the App.
 
 ## Who processes data for me
 Trusted service providers process data only on my instructions: Cloudflare (hosting, database and file storage), Anthropic (AI summaries and answers, when those features launch) and a text-to-speech provider (audio, when it launches). Book text is sent to the AI or audio provider only when you use those features. Some providers may store data outside India; I transfer data only where Indian law allows.
@@ -80,7 +77,7 @@ Trusted service providers process data only on my instructions: Cloudflare (host
 By signing up you consent to this processing for the purposes above. You can withdraw consent at any time by deleting your account on the Account page or emailing me. Withdrawing stops future processing; it does not undo processing already done.
 
 ## How long I keep it
-Account data and books are kept while your account is active. When you delete your account, your personal data and uploads are erased immediately from the live system, and from backups within 30 days, except security logs, which I keep for at least one year as required by law, and anything I must keep for legal reasons.
+Account data and books are kept while your account is active. When you delete your account, your personal data is erased immediately from the live system, and from backups within 30 days, except security logs, which I keep for at least one year as required by law, and anything I must keep for legal reasons.
 
 ## Your rights
 You can ask to see a summary of your data, correct or update it, erase it, and nominate someone to exercise your rights if you die or become incapacitated. Email ${OWNER.email} and I will respond within the legal time limit. You may also complain to the Data Protection Board of India.
@@ -99,8 +96,8 @@ I will notify you in the App or by email before material changes take effect.`,
     title: 'Copyright and Takedown Policy',
     body: `${A} respects copyright under India's Copyright Act, 1957 and removes infringing material quickly when notified.
 
-- **Private shelves.** Each user's uploads are visible only to that user. The App does not let users share, publish or sell uploaded books.
-- **The Owner's library.** Books the Owner adds to the shared library are public-domain, the Owner's own work, or used with the rights holder's permission.
+- **Owner-reviewed library.** Readers cannot upload files. Only the Owner adds books, after checking that each one is public-domain, the Owner's own work, openly licensed, or shared with the rights holder's permission.
+- **No adult or unlawful content.** Requests containing such material are declined and deleted.
 
 ## Reporting infringement
 Email ${OWNER.email} with the subject "Copyright notice" and include:

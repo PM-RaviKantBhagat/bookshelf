@@ -6,7 +6,7 @@ Owned and operated by Ravi Kant Bhagat. © 2026 Ravi Kant Bhagat. All rights res
 ## What's in it
 
 - **Accounts:** Bookshelf's own login. Email and phone are required, LinkedIn is optional, plus 18+ and Terms acceptance. Passwords are stored only as PBKDF2 hashes.
-- **Batch upload:** many PDF or EPUB files at once (up to 50 MB each). Every file is checked by its contents, not its name, so renamed fakes are rejected.
+- **Owner-only uploads:** only the owner can add, edit or delete books; readers request books by email (**Request a book**). The owner uploads many PDF or EPUB files at once (up to 50 MB each), and every file is checked by its contents, not its name.
 - **Reader:** PDF and EPUB, light / sepia / dark, zoom or text size, keyboard arrows, swipe and tap on phones. EPUBs run in a locked-down frame, so scripts inside a book can't run.
 - **Auto-resume, bookmarks, likes and 1–5 star ratings.**
 - **Genres** with filter chips, and a **shared library** that only the owner can add to.
@@ -38,9 +38,8 @@ Everything runs on Cloudflare, separate from every other project.
 - Rate limits:
   - logins: 8 per email per 15 minutes
   - sign-ups: 20 per hour per network
-  - uploads: 40 per day per user
   - reports: 10 per day per user
-- Storage caps: 1 GB per user, and all uploads stop at 9.5 GB so you stay inside R2's free 10 GB.
+- Storage: only the owner uploads, and uploads stop at 9.5 GB so you stay inside R2's free 10 GB.
 - Every request is permission-checked on the server. Other people's books return "not found".
 - A strict Content-Security-Policy, HSTS, no framing, and no sniffing.
 - An audit log of owner actions (library changes, takedowns, suspensions).

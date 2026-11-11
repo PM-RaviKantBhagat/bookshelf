@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { BookOpenCheck, Bookmark, Layers, ShieldCheck } from 'lucide-react'
+import { BookOpenCheck, Bookmark, Headphones, LibraryBig } from 'lucide-react'
 import { OWNER } from '../content/legal'
 import { LegalFooter } from '../App'
 
@@ -52,13 +52,13 @@ export default function Login() {
         <div className="auth-hero-inner">
           <div className="brand on-hero"><img src="/favicon.svg" alt="" width={40} height={40} /><span>Bookshelf</span></div>
           <h1>Your books, one shelf, every device.</h1>
-          <p>Upload your PDFs and EPUBs in one go, read on your laptop or phone, and always reopen right where you stopped.</p>
+          <p>A hand-picked library you can read or listen to on your laptop or phone, and always reopen right where you stopped.</p>
           <ul className="auth-features">
             {[
-              { icon: Layers, t: 'Upload many books at once' },
+              { icon: LibraryBig, t: 'A growing, hand-picked library' },
               { icon: BookOpenCheck, t: 'Pick up exactly where you left off' },
+              { icon: Headphones, t: 'Listen with Indian voices' },
               { icon: Bookmark, t: 'Bookmarks, likes and ratings' },
-              { icon: ShieldCheck, t: 'Your uploads stay private to you' },
             ].map(({ icon: Icon, t }) => (
               <li key={t}><span className="tile"><Icon size={20} /></span><span>{t}</span></li>
             ))}

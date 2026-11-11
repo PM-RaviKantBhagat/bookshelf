@@ -426,3 +426,5 @@ tr.suspended td { opacity: 0.55; }
 .listen-field select option { color: #17151f; }
 .listen-note { width: 100%; margin: 0; font-size: 0.82rem; color: color-mix(in srgb, var(--r-ink) 70%, transparent); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.library-title { margin: 0; font-size: 1.12rem; }

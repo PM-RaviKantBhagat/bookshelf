@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { api, type Book, type Genre, type Progress } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { coverGradient, timeAgo } from '../lib/format'
-import { BookOpen, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { BookOpen, Mail, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { OWNER } from '../content/legal'
 import BatchUpload from '../components/BatchUpload'
 import EditBook from '../components/EditBook'
 
@@ -36,7 +37,8 @@ export default function Library() {
   const [books, setBooks] = useState<Book[]>([])
   const [genres, setGenres] = useState<Genre[]>([])
   const [progress, setProgress] = useState<Record<string, Progress>>({})
-  const [tab, setTab] = useState<Tab>('mine')
+  const isOwner = !!user?.is_owner
+  const [tab, setTab] = useState<Tab>(isOwner ? 'mine' : 'library')
   const [genre, setGenre] = useState<string>('all')
   const [q, setQ] = useState('')
   const [loading, setLoading] = useState(true)
@@ -62,7 +64,7 @@ export default function Library() {
   // Only for books this person may change (their uploads; the owner also does shared books).
   useEffect(() => {
     if (loading || coverJobRunning.current) return
-    const candidates = books.filter((b) => !b.has_cover && (b.owner_id === uid || user?.is_owner))
+    const candidates = isOwner ? books.filter((b) => !b.has_cover) : []
     if (!candidates.length) return
     coverJobRunning.current = true
     import('../lib/covers').then(({ fillMissingCovers, needsCover }) => {
@@ -80,7 +82,7 @@ export default function Library() {
       setCoverJob(null)
       coverJobRunning.current = false
     })
-  }, [books, loading, uid, user?.is_owner])
+  }, [books, loading, isOwner])
 
   const genreName = useMemo(() => Object.fromEntries(genres.map((g) => [g.slug, g.name])), [genres])
 
@@ -92,7 +94,7 @@ export default function Library() {
     [books, progress],
   )
 
-  const tabBooks = books.filter((b) => (tab === 'mine' ? b.owner_id === uid : b.is_library && !b.is_hidden))
+  const tabBooks = books.filter((b) => (!isOwner ? (b.is_library && !b.is_hidden) || b.owner_id === uid : tab === 'mine' ? b.owner_id === uid : b.is_library && !b.is_hidden))
   const genresInTab = new Set(tabBooks.map((b) => b.genre))
   const shown = tabBooks.filter((b) =>
     (genre === 'all' || b.genre === genre) &&
@@ -110,15 +112,23 @@ export default function Library() {
   }
 
   const firstName = user?.full_name?.split(' ')[0]
+  const requestLink = `mailto:${OWNER.email}?subject=${encodeURIComponent('Book request for Bookshelf')}&body=${encodeURIComponent('Book title:\nAuthor:\nWhy I would like it:\n\nIf you are attaching the book, please confirm it is yours to share, public domain, or openly licensed.')}`
 
   return (
     <div className="library">
       <div className="row between wrap gap-s">
         <div>
           <h1>{firstName ? `Hi ${firstName}` : 'Your library'}</h1>
-          <p className="muted">{(() => { const n = books.filter((b) => b.owner_id === uid).length; return `${n} book${n === 1 ? '' : 's'} on your shelf` })()}</p>
+          <p className="muted">{(() => {
+            const n = isOwner ? books.filter((b) => b.owner_id === uid).length : tabBooks.length
+            return isOwner ? `${n} book${n === 1 ? '' : 's'} on your shelf` : `${n} book${n === 1 ? '' : 's'} to read`
+          })()}</p>
         </div>
-        <button className="btn-accent" onClick={() => setShowUpload(true)}><Plus size={18} /> Upload books</button>
+        {isOwner ? (
+          <button className="btn-accent" onClick={() => setShowUpload(true)}><Plus size={18} /> Upload books</button>
+        ) : (
+          <a className="btn-primary" href={requestLink}><Mail size={18} /> Request a book</a>
+        )}
       </div>
 
       {coverJob && (
@@ -148,10 +158,14 @@ export default function Library() {
 
       <section>
         <div className="row between wrap gap-s">
-          <div className="tabs" role="tablist">
-            <button role="tab" aria-selected={tab === 'mine'} className={tab === 'mine' ? 'active' : ''} onClick={() => { setTab('mine'); setGenre('all') }}>My shelf</button>
-            <button role="tab" aria-selected={tab === 'library'} className={tab === 'library' ? 'active' : ''} onClick={() => { setTab('library'); setGenre('all') }}>Shared library</button>
-          </div>
+          {isOwner ? (
+            <div className="tabs" role="tablist">
+              <button role="tab" aria-selected={tab === 'mine'} className={tab === 'mine' ? 'active' : ''} onClick={() => { setTab('mine'); setGenre('all') }}>All my books</button>
+              <button role="tab" aria-selected={tab === 'library'} className={tab === 'library' ? 'active' : ''} onClick={() => { setTab('library'); setGenre('all') }}>Shared with readers</button>
+            </div>
+          ) : (
+            <h2 className="section-title library-title">Library</h2>
+          )}
           <div className="search-wrap"><Search size={17} /><input className="search" type="search" placeholder="Search title or author" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         </div>
 
@@ -168,31 +182,38 @@ export default function Library() {
           <p className="muted">Loading your books…</p>
         ) : shown.length === 0 ? (
           <div className="empty">
-            {tab === 'mine' ? (
+            {isOwner && tab === 'mine' ? (
               <>
                 <BookOpen className="empty-icon" />
                 <h3>Your shelf is empty</h3>
                 <p className="muted">Upload a few PDFs or EPUBs to start. You can pick several files at once.</p>
                 <button className="btn-accent" onClick={() => setShowUpload(true)}><Plus size={18} /> Upload books</button>
               </>
+            ) : isOwner ? (
+              <>
+                <h3>Nothing shared with readers yet</h3>
+                <p className="muted">Tick "Show in the shared library" when uploading or editing a book you have the right to share.</p>
+              </>
             ) : (
               <>
-                <h3>No shared books yet</h3>
-                <p className="muted">Books the owner adds to the shared library will appear here.</p>
+                <BookOpen className="empty-icon" />
+                <h3>{q || genre !== 'all' ? 'No books match' : 'New books are on the way'}</h3>
+                <p className="muted">Looking for a particular book? Ask for it and the owner will review it.</p>
+                <a className="btn-primary" href={requestLink}><Mail size={18} /> Request a book</a>
               </>
             )}
           </div>
         ) : (
           <div className="grid">
             {shown.map((b) => {
-              const mine = b.owner_id === uid
+              const canManage = isOwner
               return (
                 <article key={b.id} className="book card">
                   <Link to={`/read/${b.id}`} aria-label={`Read ${b.title}`}><Cover book={b} pct={progress[b.id]?.pct} version={coverVersion[b.id]} /></Link>
                   <div className="book-meta">
                     <Link to={`/read/${b.id}`} className="book-title">{b.title}</Link>
-                    <span className="muted">{genreName[b.genre] ?? b.genre}{b.is_library && tab === 'mine' ? ' · Shared' : ''}</span>
-                    {mine && (
+                    <span className="muted">{genreName[b.genre] ?? b.genre}{isOwner && b.is_library && tab === 'mine' ? ' · Shared' : ''}</span>
+                    {canManage && (
                       <span className="book-actions">
                         <button className="chip-btn" onClick={() => setEditing(b)} aria-label={`Edit ${b.title}`}><Pencil size={14} /> Edit</button>
                         <button className="chip-btn danger" onClick={() => remove(b)} aria-label={`Delete ${b.title}`}><Trash2 size={14} /></button>
@@ -206,8 +227,8 @@ export default function Library() {
         )}
       </section>
 
-      {showUpload && <BatchUpload genres={genres} onClose={() => setShowUpload(false)} onDone={load} />}
-      {editing && <EditBook book={editing} genres={genres} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load() }} />}
+      {isOwner && showUpload && <BatchUpload genres={genres} onClose={() => setShowUpload(false)} onDone={load} />}
+      {isOwner && editing && <EditBook book={editing} genres={genres} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load() }} />}
     </div>
   )
 }

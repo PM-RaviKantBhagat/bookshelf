@@ -97,7 +97,7 @@ export default function Settings() {
         ) : (
           <>
             <p className="muted">
-              This permanently erases your account, every book you uploaded, your reading progress, bookmarks and ratings. It can't be undone.
+              This permanently erases your account, your reading progress, bookmarks and ratings. It can't be undone.
               See the <Link to="/privacy">Privacy Policy</Link> for what we keep for legal reasons.
             </p>
             <button className="btn danger" disabled={busy} onClick={() => {

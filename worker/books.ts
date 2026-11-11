@@ -4,7 +4,6 @@ import { audit, clean, HttpError, istDay, json, nowIso, rateLimit, readJson, uui
 const MAX_FILE = 50 * 1024 * 1024 // 50 MB per book
 const USER_QUOTA = 1024 * 1024 * 1024 // 1 GB per user (owner unlimited)
 const GLOBAL_CAP = 9.5 * 1024 * 1024 * 1024 // stay inside Cloudflare R2's free 10 GB
-const UPLOADS_PER_DAY = 40
 
 type BookRow = {
   id: string
@@ -44,9 +43,11 @@ async function loadReadable(env: Env, user: User, id: string) {
   return b
 }
 
+/** Only the owner manages books (add, edit, delete, covers). Readers can only read. */
 async function loadOwnBook(env: Env, user: User, id: string) {
+  if (!user.is_owner) throw new HttpError(403, 'Only the owner can change books. To suggest a book, email the owner.')
   const b = await env.DB.prepare('SELECT * FROM books WHERE id = ?').bind(id).first<BookRow>()
-  if (!b || (b.owner_id !== user.id && !user.is_owner)) throw new HttpError(404, 'Book not found.')
+  if (!b) throw new HttpError(404, 'Book not found.')
   return b
 }
 
@@ -94,7 +95,8 @@ export async function getBook(env: Env, user: User, id: string) {
 }
 
 export async function uploadBook(env: Env, req: Request, user: User, url: URL) {
-  if (!user.is_owner) await rateLimit(env, `upload:${user.id}`, UPLOADS_PER_DAY, 86400)
+  // Uploads are owner-only: keeps storage inside the free limit and every book reviewed.
+  if (!user.is_owner) throw new HttpError(403, 'Only the owner can add books. To suggest a book, email the owner.')
   const declared = Number(req.headers.get('Content-Length') ?? 0)
   if (declared > MAX_FILE) throw new HttpError(413, 'Each book must be 50 MB or smaller.')
 
