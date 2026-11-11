@@ -83,3 +83,10 @@ src/
 worker/         Cloudflare Worker: index (routes), auth, books, admin, schema, util
   content/      legal.ts (all legal text and owner details)
 ```
+
+## Security check (Nov 2026)
+
+- **Bots:** sign-up and login have a hidden trap field and a minimum fill time, on top of rate limits (20 sign-ups/hour and 60/day per network; 8 login tries per 15 min per email).
+- **Backups:** every day at 02:17 India time the Worker saves the database to the private R2 bucket (`_backups/YYYY-MM-DD.json.gz`, last 14 days kept) and clears expired sign-ins. Cloudflare D1 also keeps its own point-in-time history ("Time Travel").
+- **Android signing key:** stored only as GitHub Actions secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`, never in the code.
+- **Packages:** checked with `npm audit`; the EPUB reader's XML library is pinned to a patched version via `overrides`.

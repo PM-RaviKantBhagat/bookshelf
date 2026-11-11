@@ -44,7 +44,7 @@ export function b64url(bytes: Uint8Array) {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-export function hex(bytes: ArrayBuffer | Uint8Array) {
+function hex(bytes: ArrayBuffer | Uint8Array) {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 

@@ -30,5 +30,9 @@
     "vite": "^8.3.6",
     "vite-plugin-pwa": "^2.0.0",
     "wrangler": "^4.160.0"
+  },
+  "overrides": {
+    "@xmldom/xmldom": "0.8.15",
+    "glob": "^14.0.4"
   }
 }

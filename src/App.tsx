@@ -26,7 +26,7 @@ function ThemeToggle({ withLabel }: { withLabel?: boolean }) {
   )
 }
 
-export function Avatar({ name, size = 'md' }: { name?: string | null; size?: 'sm' | 'md' }) {
+function Avatar({ name, size = 'md' }: { name?: string | null; size?: 'sm' | 'md' }) {
   const initial = (name || 'You').charAt(0).toUpperCase()
   return <span className={`avatar ${size}`} aria-hidden>{initial}</span>
 }

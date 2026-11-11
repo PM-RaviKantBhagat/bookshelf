@@ -20,7 +20,7 @@ function gender(v: SpeechSynthesisVoice): VoiceOption['gender'] {
 }
 
 /** Waits for the device's voice list (it loads asynchronously in most browsers). */
-export function loadVoices(): Promise<SpeechSynthesisVoice[]> {
+function loadVoices(): Promise<SpeechSynthesisVoice[]> {
   if (!ttsSupported()) return Promise.resolve([])
   const now = speechSynthesis.getVoices()
   if (now.length) return Promise.resolve(now)
@@ -49,7 +49,7 @@ export async function voiceOptions(): Promise<VoiceOption[]> {
   return opts.sort((a, b) => rank(a) - rank(b))
 }
 
-export type Chunk = { text: string; start: number; end: number }
+type Chunk = { text: string; start: number; end: number }
 
 /**
  * Splits page text into sentence-sized pieces (browsers cut off very long utterances),
@@ -106,7 +106,7 @@ function forSpeech(s: string) {
   return { said, map }
 }
 
-export type SpeakEvents = {
+type SpeakEvents = {
   voice?: SpeechSynthesisVoice
   rate: number
   onDone: () => void

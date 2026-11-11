@@ -30,7 +30,7 @@ export type Progress = { book_id?: string; location: string; pct: number; update
 export type Bookmark = { id: string; book_id: string; location: string; pct: number; label: string | null; created_at: string }
 export type Reaction = { liked: boolean | null; rating: number | null }
 
-export class ApiError extends Error {
+class ApiError extends Error {
   status: number
   constructor(status: number, message: string) {
     super(message)
@@ -61,9 +61,9 @@ async function request<T>(method: string, path: string, body?: unknown, raw?: Bl
 
 export const api = {
   me: () => request<{ user: User | null }>('GET', '/api/me'),
-  signup: (b: { full_name: string; email: string; phone: string; linkedin_url: string; password: string; agree: boolean }) =>
+  signup: (b: { full_name: string; email: string; phone: string; linkedin_url: string; password: string; agree: boolean; website: string; elapsed: number }) =>
     request<{ user: User }>('POST', '/api/auth/signup', b),
-  login: (email: string, password: string) => request<{ user: User }>('POST', '/api/auth/login', { email, password }),
+  login: (email: string, password: string, website = '') => request<{ user: User }>('POST', '/api/auth/login', { email, password, website }),
   logout: () => request<{ ok: true }>('POST', '/api/auth/logout', {}),
   updateProfile: (b: { full_name: string; phone: string; linkedin_url: string }) => request<{ user: User }>('PATCH', '/api/me', b),
   changePassword: (current: string, next: string) => request<{ ok: true }>('POST', '/api/me/password', { current, next }),

@@ -24,5 +24,7 @@
     // The account signed up with this email becomes the owner (dashboard access).
     "OWNER_EMAIL": "ravikantbhagat997@gmail.com"
   },
+  // Daily database backup to R2 at 02:17 India time (20:47 UTC).
+  "triggers": { "crons": ["47 20 * * *"] },
   "observability": { "enabled": true }
 }

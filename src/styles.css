@@ -477,3 +477,6 @@ tr.suspended td { opacity: 0.55; }
 .ask-form input { background: var(--r-bg) !important; color: var(--r-ink) !important; border-color: var(--r-line) !important; }
 .ai-panel .fineprint { color: color-mix(in srgb, var(--r-ink) 55%, transparent); }
 .ai-panel .error { background: transparent; padding: 0; }
+
+/* Hidden bot-trap field on the sign-in form */
+.hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }

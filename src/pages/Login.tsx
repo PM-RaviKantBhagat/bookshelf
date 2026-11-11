@@ -21,6 +21,9 @@ export default function Login() {
   const [agree, setAgree] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // Bot trap: a hidden field people never see or fill, and the time the form has been open.
+  const [website, setWebsite] = useState('')
+  const [openedAt] = useState(() => Date.now())
 
   if (user) return <Navigate to={loc.state?.from ?? '/'} replace />
 
@@ -30,13 +33,13 @@ export default function Login() {
     setBusy(true)
     try {
       if (mode === 'signin') {
-        setUser((await api.login(email, password)).user)
+        setUser((await api.login(email, password, website)).user)
       } else if (mode === 'signup') {
         const digits = phone.replace(/\D/g, '').replace(/^0+/, '')
         const e164 = `${code}${digits}`
         if (!/^[+][1-9][0-9]{7,14}$/.test(e164)) throw new Error('Please enter a valid phone number.')
         if (!agree) throw new Error('Please confirm you are 18+ and accept the Terms and Privacy Policy.')
-        const res = await api.signup({ full_name: name.trim(), email: email.trim(), phone: e164, linkedin_url: linkedin.trim(), password, agree })
+        const res = await api.signup({ full_name: name.trim(), email: email.trim(), phone: e164, linkedin_url: linkedin.trim(), password, agree, website, elapsed: Date.now() - openedAt })
         setUser(res.user)
       }
     } catch (err) {
@@ -77,6 +80,9 @@ export default function Login() {
         </div>
       ) : (
         <form className="auth-card" onSubmit={submit}>
+          <div className="hp-field" aria-hidden="true">
+            <label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} name="website" /></label>
+          </div>
           <h2>{mode === 'signin' ? 'Welcome back' : 'Create your free account'}</h2>
           {mode === 'signup' && (
             <label>Full name<input required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>

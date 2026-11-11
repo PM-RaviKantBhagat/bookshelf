@@ -29,3 +29,8 @@ dist-ssr
 wrangler.local.jsonc
 android/node_modules
 android/twa
+
+# Signing keys never go in the repo
+*.keystore
+*.jks
+keystore-password.txt

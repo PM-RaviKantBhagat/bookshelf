@@ -30,7 +30,8 @@ manifest.appVersionCode = versionCode
 manifest.minSdkVersion = 24 // Android 7.0+, required by the Android browser helper library
 manifest.enableNotifications = false
 manifest.fallbackType = 'customtabs'
-manifest.signingKey = { path: resolve('bookshelf.keystore'), alias: 'bookshelf' }
+// The real signing key is a GitHub secret; this path is only a placeholder Bubblewrap requires.
+manifest.signingKey = { path: resolve('release.keystore'), alias: 'bookshelf' }
 manifest.generatorApp = 'bookshelf-ci'
 
 const problems = manifest.validate?.()

@@ -63,7 +63,7 @@ export async function coverFromFile(file: File, format: 'pdf' | 'epub') {
 }
 
 /** Cover for a book already on Bookshelf. */
-export async function coverForBook(book: Book) {
+async function coverForBook(book: Book) {
   return book.format === 'pdf' ? pdfCover({ url: api.fileUrl(book.id) }) : epubCover(await api.bookFile(book.id))
 }
 

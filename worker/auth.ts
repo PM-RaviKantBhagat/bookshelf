@@ -14,7 +14,7 @@ export type User = {
 const COOKIE = '__Host-bs_session'
 const SESSION_DAYS = 30
 const PBKDF2_ITER = 100_000 // the maximum Cloudflare Workers allows
-export const TERMS_VERSION = 'bookshelf-2026-11-11'
+const TERMS_VERSION = 'bookshelf-2026-11-11'
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i
 const PHONE_RE = /^\+[1-9][0-9]{7,14}$/
@@ -97,9 +97,24 @@ export async function requireOwner(env: Env, req: Request) {
   return u
 }
 
+/**
+ * Simple bot checks: the hidden "website" field must be empty (people can't see it),
+ * and a sign-up form must have been open for a few seconds (bots submit instantly).
+ */
+function botCheck(req: Request, b: Record<string, unknown>, minMs: number) {
+  const trapped = typeof b.website === 'string' && b.website.trim() !== ''
+  const tooFast = minMs > 0 && !(typeof b.elapsed === 'number' && b.elapsed >= minMs)
+  if (trapped || tooFast) {
+    console.warn('Blocked a likely bot', { ip: clientIp(req), trapped, tooFast })
+    throw new HttpError(400, 'Please wait a moment and try again.')
+  }
+}
+
 export async function signup(env: Env, req: Request) {
   await rateLimit(env, `signup:ip:${clientIp(req)}`, 20, 3600)
+  await rateLimit(env, `signup:ip-day:${clientIp(req)}`, 60, 86400)
   const b = await readJson<Record<string, unknown>>(req)
+  botCheck(req, b, 2500)
   const full_name = clean(b.full_name, 100)
   const email = clean(b.email, 254)?.toLowerCase() ?? ''
   const phone = clean(b.phone, 20) ?? ''
@@ -137,6 +152,7 @@ export async function login(env: Env, req: Request) {
   const email = clean(b.email, 254)?.toLowerCase() ?? ''
   const password = typeof b.password === 'string' ? b.password.slice(0, 200) : ''
   await rateLimit(env, `login:ip:${clientIp(req)}`, 60, 900)
+  botCheck(req, b, 0)
   await rateLimit(env, `login:email:${email}`, 8, 900)
 
   const u = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email)
