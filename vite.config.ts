@@ -9,6 +9,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false,
       includeAssets: ['favicon.svg'],
       manifest: {
         name: 'Bookshelf',
@@ -30,6 +31,8 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         // Replace old versions as soon as a new one is deployed.
         cleanupOutdatedCaches: true,
+        // Always fetch the page itself from the network, so a new version shows on the next visit.
+        navigateFallback: null,
         skipWaiting: true,
         clientsClaim: true,
       },
