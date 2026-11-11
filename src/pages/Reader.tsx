@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { api, type Book, type Bookmark, type Reaction } from '../lib/api'
 import { setCurrentBook } from '../lib/activity'
 import { timeAgo } from '../lib/format'
-import { AArrowDown, AArrowUp, ArrowLeft, Maximize, MoveHorizontal, BookmarkPlus, ChevronLeft, ChevronRight, Flag, ListOrdered, SunMoon, ThumbsDown, ThumbsUp, X } from 'lucide-react'
+import ListenBar from '../components/ListenBar'
+import { AArrowDown, AArrowUp, ArrowLeft, Headphones, Maximize, MoveHorizontal, BookmarkPlus, ChevronLeft, ChevronRight, Flag, ListOrdered, SunMoon, ThumbsDown, ThumbsUp, X } from 'lucide-react'
 import PdfView from '../components/PdfView'
 import EpubView from '../components/EpubView'
 import type { ReaderHandle, Theme } from '../components/viewTypes'
@@ -35,6 +36,7 @@ export default function Reader() {
   const [loc, setLoc] = useState<{ location: string; pct: number; label: string } | null>(null)
   const [saved, setSaved] = useState<'idle' | 'saving' | 'saved'>('idle')
   const [reporting, setReporting] = useState(false)
+  const [listening, setListening] = useState(false)
   const [reported, setReported] = useState(false)
   const view = useRef<ReaderHandle>(null)
   const pending = useRef<{ location: string; pct: number } | null>(null)
@@ -179,6 +181,7 @@ export default function Reader() {
             </button>
           )}
           <button className="icon-btn" onClick={() => setPrefs((p) => ({ ...p, theme: nextTheme[p.theme] }))} aria-label="Change reading theme" title={`Theme: ${prefs.theme}`}><SunMoon size={19} /></button>
+          <button className={`icon-btn listen-toggle ${listening ? 'on' : ''}`} onClick={() => setListening((v) => !v)} aria-label="Listen to this book" title="Listen (read aloud)"><Headphones size={19} /></button>
           <button className={`icon-btn ${reaction?.liked === true ? 'on' : ''}`} onClick={() => react({ liked: reaction?.liked === true ? null : true })} aria-label="Like this book" title="Like"><ThumbsUp size={18} /></button>
           <button className={`icon-btn ${reaction?.liked === false ? 'on' : ''}`} onClick={() => react({ liked: reaction?.liked === false ? null : false })} aria-label="Dislike this book" title="Not for me"><ThumbsDown size={18} /></button>
           <button className="icon-btn" onClick={addBookmark} disabled={!loc} aria-label="Add bookmark" title="Add bookmark"><BookmarkPlus size={19} /></button>
@@ -242,6 +245,8 @@ export default function Reader() {
           </aside>
         )}
       </div>
+
+      {listening && data && <ListenBar view={view} location={loc?.location} onClose={() => setListening(false)} />}
 
       <footer className="reader-foot">
         <button className="btn small" onClick={() => view.current?.prev()}><ChevronLeft size={16} /> Prev</button>

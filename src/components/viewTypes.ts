@@ -4,6 +4,10 @@ export type ReaderHandle = {
   next: () => void
   prev: () => void
   goto: (location: string) => void
+  /** Text of the page currently on screen, for read-aloud. */
+  getText: () => Promise<string>
+  /** True when the last page is showing. */
+  atEnd: () => boolean
 }
 
 export type ViewProps = {

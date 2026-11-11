@@ -299,7 +299,7 @@ a:hover > .cover { transform: translateY(-2px); }
 .status.uploading { color: var(--accent-deep); font-weight: 600; }
 
 /* Reader */
-.reader { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr auto; background: var(--r-bg); color: var(--r-ink); }
+.reader { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr auto auto; background: var(--r-bg); color: var(--r-ink); }
 .reader.theme-light { --r-bg: #ffffff; --r-ink: #17151f; --r-bar: #f5f5f9; --r-line: #e8e7ef; }
 .reader.theme-sepia { --r-bg: #f4ead5; --r-ink: #3b2f1e; --r-bar: #eadcbf; --r-line: #d8c6a2; }
 .reader.theme-dark { --r-bg: #0f0e15; --r-ink: #ecebf3; --r-bar: #18171f; --r-line: #2a2835; }
@@ -404,3 +404,25 @@ tr.suspended td { opacity: 0.55; }
 .cover-job { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--brand); animation: spin 0.8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Listen (read aloud) */
+.listen-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px;
+  background: var(--r-bar); border-top: 1px solid var(--r-line);
+}
+.listen-play {
+  width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; flex: none;
+  background: #5b3fd9; color: #fff; box-shadow: 0 6px 16px -8px #5b3fd9;
+}
+.listen-play.on { background: #f0703c; box-shadow: 0 6px 16px -8px #f0703c; }
+.reader.theme-dark .listen-play { background: #a593ff; color: #120d2b; }
+.reader.theme-dark .listen-play.on { background: #ff9a6b; }
+.listen-field { display: block; flex: 1 1 200px; min-width: 0; }
+.listen-field.rate { flex: 0 0 auto; }
+.listen-field select {
+  min-height: 40px !important; padding: 6px 10px !important; font-size: 14px !important;
+  background: transparent !important; color: inherit !important; border-color: var(--r-line) !important;
+}
+.listen-field select option { color: #17151f; }
+.listen-note { width: 100%; margin: 0; font-size: 0.82rem; color: color-mix(in srgb, var(--r-ink) 70%, transparent); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

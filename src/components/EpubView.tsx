@@ -76,6 +76,27 @@ const EpubView = forwardRef<ReaderHandle, ViewProps>(function EpubView({ data, s
     next: () => { rendRef.current?.next() },
     prev: () => { rendRef.current?.prev() },
     goto: (loc: string) => { rendRef.current?.display(loc) },
+    // Text between the start and end of what's visible on screen.
+    getText: async () => {
+      const r = rendRef.current
+      if (!r) return ''
+      try {
+        const loc = r.currentLocation() as unknown as { start: { cfi: string }; end: { cfi: string } }
+        const start = r.getRange(loc.start.cfi)
+        const end = r.getRange(loc.end.cfi)
+        if (!start || !end) return ''
+        const range = start.startContainer.ownerDocument!.createRange()
+        range.setStart(start.startContainer, start.startOffset)
+        range.setEnd(end.endContainer, end.endOffset)
+        return range.toString().replace(/\s+/g, ' ').trim()
+      } catch {
+        return ''
+      }
+    },
+    atEnd: () => {
+      const loc = rendRef.current?.currentLocation() as unknown as { atEnd?: boolean } | undefined
+      return !!loc?.atEnd
+    },
   }), [])
 
   return <div ref={host} className={`epub-host theme-${theme}`} />

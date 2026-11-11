@@ -79,7 +79,14 @@ const PdfView = forwardRef<ReaderHandle, ViewProps>(function PdfView({ data, sta
       const n = parseInt(loc, 10)
       if (n >= 1 && (!pages || n <= pages)) setPage(n)
     },
-  }), [pages])
+    getText: async () => {
+      const doc = docRef.current
+      if (!doc) return ''
+      const content = await (await doc.getPage(page)).getTextContent()
+      return content.items.map((it) => ('str' in it ? it.str + (it.hasEOL ? ' ' : '') : '')).join('').replace(/\s+/g, ' ').trim()
+    },
+    atEnd: () => !!pages && page >= pages,
+  }), [pages, page])
 
   return (
     <div ref={wrapRef} className={`pdf-wrap theme-${theme} fit-${fit}`}>

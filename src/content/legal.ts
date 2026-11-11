@@ -74,6 +74,8 @@ I run an owner dashboard to manage the App. It shows each user's name, email, ph
 ## Who processes data for me
 Trusted service providers process data only on my instructions: Cloudflare (hosting, database and file storage), Anthropic (AI summaries and answers, when those features launch) and a text-to-speech provider (audio, when it launches). Book text is sent to the AI or audio provider only when you use those features. Some providers may store data outside India; I transfer data only where Indian law allows.
 
+**Read-aloud.** The Listen feature uses the voices built into your own device and browser. Bookshelf does not send your book's text anywhere for this. Some browser voices, such as Microsoft Edge's "natural" voices, are processed online by the browser maker under their own privacy terms; device voices work offline.
+
 ## Consent
 By signing up you consent to this processing for the purposes above. You can withdraw consent at any time by deleting your account on the Account page or emailing me. Withdrawing stops future processing; it does not undo processing already done.
 
