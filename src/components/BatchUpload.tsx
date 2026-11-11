@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent } from 'react'
-import { BUCKET, MAX_FILE_MB, supabase, type Genre } from '../lib/supabase'
+import { api, MAX_FILE_MB, type Genre } from '../lib/api'
 import { fmtSize, formatFromFilename, titleFromFilename } from '../lib/format'
 import { useAuth } from '../lib/auth'
 
@@ -14,7 +14,7 @@ type Item = {
 }
 
 export default function BatchUpload({ genres, onClose, onDone }: { genres: Genre[]; onClose: () => void; onDone: () => void }) {
-  const { session, isOwner } = useAuth()
+  const { user, isOwner } = useAuth()
   const [items, setItems] = useState<Item[]>([])
   const [batchGenre, setBatchGenre] = useState('other')
   const [toLibrary, setToLibrary] = useState(false)
@@ -44,32 +44,18 @@ export default function BatchUpload({ genres, onClose, onDone }: { genres: Genre
   }
 
   async function uploadAll() {
-    if (!session) return
+    if (!user) return
     setBusy(true)
     for (const item of items) {
       if (item.status !== 'ready') continue
       update(item.key, { status: 'uploading' })
-      const fmt = formatFromFilename(item.file.name)!
-      const path = `${session.user.id}/${crypto.randomUUID()}.${fmt}`
       try {
-        const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, item.file, {
-          contentType: fmt === 'pdf' ? 'application/pdf' : 'application/epub+zip',
-          upsert: false,
-        })
-        if (upErr) throw upErr
-        const { error: dbErr } = await supabase.from('shelf_books').insert({
+        await api.upload(item.file, {
           title: item.title.trim() || titleFromFilename(item.file.name),
-          author: item.author.trim() || null,
+          author: item.author.trim(),
           genre: item.genre,
-          format: fmt,
-          file_path: path,
-          file_size: item.file.size,
-          is_library: isOwner && toLibrary,
+          library: isOwner && toLibrary,
         })
-        if (dbErr) {
-          await supabase.storage.from(BUCKET).remove([path])
-          throw dbErr
-        }
         update(item.key, { status: 'done' })
       } catch (e) {
         update(item.key, { status: 'error', error: e instanceof Error ? e.message : 'Upload failed' })
@@ -119,7 +105,7 @@ export default function BatchUpload({ genres, onClose, onDone }: { genres: Genre
               {isOwner && (
                 <label className="check inline">
                   <input type="checkbox" checked={toLibrary} onChange={(e) => setToLibrary(e.target.checked)} />
-                  <span>Add to the shared library (visible to all users; only books you have rights to)</span>
+                  <span>Add to the shared library (visible to all users). Only public-domain or openly licensed books, or ones you have permission to share.</span>
                 </label>
               )}
             </div>

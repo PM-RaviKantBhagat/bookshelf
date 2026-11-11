@@ -264,3 +264,21 @@ td .muted { font-size: 0.8rem; }
 .legal h2 { margin-top: 1.2em; }
 .legal ul, .legal ol { padding-left: 1.3em; margin: 0 0 1em; }
 .legal li { margin-bottom: 0.4em; }
+
+/* Rebuild additions */
+.optional { font-weight: 400; font-size: 0.85em; }
+.hint { font-weight: 400; font-size: 0.8rem; }
+textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font: inherit; color: inherit; resize: vertical; }
+.form-grid { display: grid; gap: 14px; }
+.form-grid h2 { margin-bottom: 0; }
+input:disabled { opacity: 0.7; }
+.meter { height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; margin: 10px 0 6px; }
+.meter span { display: block; height: 100%; background: var(--bar); border-radius: 5px; }
+.meter span.warn { background: var(--danger); }
+.alert-card { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
+.report-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
+.report-list li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 12px; }
+.report-details { margin: 6px 0 0; font-size: 0.9rem; color: var(--ink-2); }
+tr.suspended td { opacity: 0.55; }
+.report-box { border-top: 1px solid var(--r-line); padding-top: 10px; }
+.report-modal, .reader .modal { color: var(--ink); }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { BUCKET, supabase, type Book, type Bookmark, type Reaction } from '../lib/supabase'
+import { api, type Book, type Bookmark, type Reaction } from '../lib/api'
 import { setCurrentBook } from '../lib/activity'
 import { timeAgo } from '../lib/format'
 import PdfView from '../components/PdfView'
@@ -28,6 +28,8 @@ export default function Reader() {
   const [prefs, setPrefs] = useState(loadPrefs)
   const [loc, setLoc] = useState<{ location: string; pct: number; label: string } | null>(null)
   const [saved, setSaved] = useState<'idle' | 'saving' | 'saved'>('idle')
+  const [reporting, setReporting] = useState(false)
+  const [reported, setReported] = useState(false)
   const view = useRef<ReaderHandle>(null)
   const pending = useRef<{ location: string; pct: number } | null>(null)
   const saveTimer = useRef<number | undefined>(undefined)
@@ -38,23 +40,23 @@ export default function Reader() {
     setCurrentBook(id)
     let alive = true
     ;(async () => {
-      const { data: b, error: be } = await supabase.from('shelf_books').select('*').eq('id', id).maybeSingle()
-      if (!alive) return
-      if (be || !b) return setError('This book could not be found, or you no longer have access to it.')
-      setBook(b as Book)
-      const [p, bm, r] = await Promise.all([
-        supabase.from('shelf_progress').select('location').eq('book_id', id).maybeSingle(),
-        supabase.from('shelf_bookmarks').select('*').eq('book_id', id).order('created_at', { ascending: false }),
-        supabase.from('shelf_reactions').select('book_id, liked, rating').eq('book_id', id).maybeSingle(),
-      ])
-      if (!alive) return
-      setStart((p.data as { location: string } | null)?.location ?? null)
-      setBookmarks((bm.data as Bookmark[]) ?? [])
-      setReaction((r.data as Reaction | null) ?? { book_id: id, liked: null, rating: null })
-      const { data: file, error: fe } = await supabase.storage.from(BUCKET).download((b as Book).file_path)
-      if (!alive) return
-      if (fe || !file) return setError('The book file could not be opened. Please check your connection and try again.')
-      setData(await file.arrayBuffer())
+      try {
+        const res = await api.book(id)
+        if (!alive) return
+        setBook(res.book)
+        setStart(res.progress?.location ?? null)
+        setBookmarks(res.bookmarks)
+        setReaction(res.reaction)
+      } catch {
+        if (alive) setError('This book could not be found, or you no longer have access to it.')
+        return
+      }
+      try {
+        const buf = await api.bookFile(id)
+        if (alive) setData(buf)
+      } catch {
+        if (alive) setError('The book file could not be opened. Please check your connection and try again.')
+      }
     })()
     return () => {
       alive = false
@@ -69,11 +71,12 @@ export default function Reader() {
     if (!p || !id) return
     pending.current = null
     setSaved('saving')
-    await supabase.from('shelf_progress').upsert(
-      { book_id: id, location: p.location, pct: Math.round(p.pct * 100) / 100, updated_at: new Date().toISOString() },
-      { onConflict: 'user_id,book_id' },
-    )
-    setSaved('saved')
+    try {
+      await api.saveProgress(id, p.location, Math.round(p.pct * 100) / 100)
+      setSaved('saved')
+    } catch {
+      setSaved('idle')
+    }
   }, [id])
 
   // Save position shortly after each page turn, and when leaving.
@@ -111,17 +114,18 @@ export default function Reader() {
     if (!loc || !id) return
     const label = prompt('Name this bookmark (optional)', loc.label) ?? null
     if (label === null) return
-    const { data: row } = await supabase
-      .from('shelf_bookmarks')
-      .insert({ book_id: id, location: loc.location, pct: Math.round(loc.pct * 100) / 100, label: label.trim() || loc.label })
-      .select()
-      .single()
-    if (row) setBookmarks((b) => [row as Bookmark, ...b])
+    try {
+      const { bookmark } = await api.addBookmark(id, { location: loc.location, pct: Math.round(loc.pct * 100) / 100, label: label.trim() || loc.label })
+      setBookmarks((b) => [bookmark, ...b])
+    } catch (e) {
+      alert(e instanceof Error ? e.message : 'Could not add the bookmark.')
+      return
+    }
     setPanel(true)
   }
 
   async function removeBookmark(bm: Bookmark) {
-    await supabase.from('shelf_bookmarks').delete().eq('id', bm.id)
+    await api.deleteBookmark(bm.id).catch(() => {})
     setBookmarks((b) => b.filter((x) => x.id !== bm.id))
   }
 
@@ -129,10 +133,7 @@ export default function Reader() {
     if (!id || !reaction) return
     const next = { ...reaction, ...patch }
     setReaction(next)
-    await supabase.from('shelf_reactions').upsert(
-      { book_id: id, liked: next.liked, rating: next.rating, updated_at: new Date().toISOString() },
-      { onConflict: 'user_id,book_id' },
-    )
+    await api.react(id, next).catch(() => {})
   }
 
   if (error) {
@@ -208,6 +209,15 @@ export default function Reader() {
                 ))}
               </ul>
             )}
+            {book?.is_library && (
+              <div className="report-box">
+                {reported ? (
+                  <p className="muted">Thanks. This book is hidden while the owner reviews your report.</p>
+                ) : (
+                  <button className="link danger" onClick={() => setReporting(true)}>Report this book</button>
+                )}
+              </div>
+            )}
             <div className="rate">
               <h3>Your rating</h3>
               <div className="stars" role="radiogroup" aria-label="Rate this book">
@@ -230,6 +240,17 @@ export default function Reader() {
         <button className="btn small" onClick={() => view.current?.next()}>Next ›</button>
       </footer>
 
+      {reporting && id && (
+        <ReportDialog
+          onClose={() => setReporting(false)}
+          onSend={async (reason, details) => {
+            await api.report(id, reason, details)
+            setReporting(false)
+            setReported(true)
+          }}
+        />
+      )}
+
       {finished && !reaction?.rating && (
         <div className="finish-toast">
           <span>You've reached the end. How was it?</span>
@@ -240,6 +261,43 @@ export default function Reader() {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+function ReportDialog({ onClose, onSend }: { onClose: () => void; onSend: (reason: string, details: string) => Promise<void> }) {
+  const [reason, setReason] = useState('copyright')
+  const [details, setDetails] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal report-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Report this book">
+        <div className="modal-head">
+          <h2>Report this book</h2>
+          <button className="icon-btn" onClick={onClose} aria-label="Close">✕</button>
+        </div>
+        <label>Reason
+          <select value={reason} onChange={(e) => setReason(e.target.value)}>
+            <option value="copyright">It may break copyright</option>
+            <option value="inappropriate">Inappropriate content</option>
+            <option value="broken">The file is broken</option>
+            <option value="other">Something else</option>
+          </select>
+        </label>
+        <label>Details (optional)
+          <textarea rows={4} maxLength={1000} value={details} onChange={(e) => setDetails(e.target.value)} />
+        </label>
+        <p className="fineprint">The book will be hidden from everyone until the owner reviews it. Rights holders can also email the owner from the Copyright page.</p>
+        {err && <p className="error">{err}</p>}
+        <div className="row end gap-s">
+          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn primary" disabled={busy} onClick={async () => {
+            setBusy(true)
+            try { await onSend(reason, details) } catch (e) { setErr(e instanceof Error ? e.message : 'Could not send the report.') } finally { setBusy(false) }
+          }}>Send report</button>
+        </div>
+      </div>
     </div>
   )
 }

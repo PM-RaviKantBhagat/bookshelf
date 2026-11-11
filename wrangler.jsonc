@@ -1,13 +1,26 @@
-// Cloudflare Workers config: serve the built app (dist/) as static files.
-// "single-page-application" makes links like /dashboard or /read/123 work on refresh.
+// Cloudflare config for Bookshelf.
+// - The app (dist/) is served as static files.
+// - Requests to /api/* go to the Worker in worker/index.ts (login, books, dashboard).
+// - D1 (database) and R2 (book files) are created automatically on first deploy.
 {
   "name": "bookshelf",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
   // Keep the free bookshelf.<account>.workers.dev address on after every deploy.
   "workers_dev": true,
   "preview_urls": false,
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [{ "binding": "DB", "database_name": "bookshelf-db" }],
+  "r2_buckets": [{ "binding": "BOOKS", "bucket_name": "bookshelf-books" }],
+  "vars": {
+    // The account signed up with this email becomes the owner (dashboard access).
+    "OWNER_EMAIL": "ravikantbhagat997@gmail.com"
+  },
+  "observability": { "enabled": true }
 }

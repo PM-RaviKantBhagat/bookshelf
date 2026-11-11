@@ -24,7 +24,7 @@ const EpubView = forwardRef<ReaderHandle, ViewProps>(function EpubView({ data, s
     if (!host.current) return
     const book = ePub(data.slice(0) as unknown as string)
     bookRef.current = book
-    const rendition = book.renderTo(host.current, { width: '100%', height: '100%', flow: 'paginated', spread: 'auto', minSpreadWidth: 900 })
+    const rendition = book.renderTo(host.current, { width: '100%', height: '100%', flow: 'paginated', spread: 'auto', minSpreadWidth: 900, allowScriptedContent: false })
     rendRef.current = rendition
     Object.entries(THEMES).forEach(([name, styles]) => rendition.themes.register(name, styles))
     rendition.themes.select(theme)

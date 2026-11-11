@@ -12,7 +12,7 @@ const Reader = lazy(() => import('./pages/Reader'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 
 function Shell({ children }: { children: ReactNode }) {
-  const { session, isOwner, signOut } = useAuth()
+  const { user, isOwner, signOut } = useAuth()
   return (
     <div className="shell">
       <header className="topbar">
@@ -20,7 +20,7 @@ function Shell({ children }: { children: ReactNode }) {
           <img src="/favicon.svg" alt="" width={28} height={28} />
           <span>Bookshelf</span>
         </Link>
-        {session && (
+        {user && (
           <nav className="nav">
             <NavLink to="/" end>Library</NavLink>
             {isOwner && <NavLink to="/dashboard">Dashboard</NavLink>}
@@ -45,23 +45,22 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 function RequireAuth({ children, owner }: { children: ReactNode; owner?: boolean }) {
-  const { session, loading, profile, isOwner } = useAuth()
+  const { user, loading, isOwner } = useAuth()
   const loc = useLocation()
   if (loading) return <div className="center muted">Loading…</div>
-  if (!session) return <Navigate to="/login" state={{ from: loc.pathname }} replace />
-  if (owner && !profile) return <div className="center muted">Loading…</div>
+  if (!user) return <Navigate to="/login" state={{ from: loc.pathname }} replace />
   if (owner && !isOwner) return <Navigate to="/" replace />
   return <>{children}</>
 }
 
 export default function App() {
-  const { session } = useAuth()
+  const { user } = useAuth()
 
   useEffect(() => {
-    if (session) startActivityTracking()
+    if (user) startActivityTracking()
     else stopActivityTracking()
     return stopActivityTracking
-  }, [session])
+  }, [user])
 
   return (
     <Suspense fallback={<div className="center muted">Loading…</div>}>

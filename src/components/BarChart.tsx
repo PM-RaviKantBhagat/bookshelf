@@ -34,7 +34,7 @@ export default function BarChart({ data, unit, label }: { data: { x: string; y: 
             <g key={d.x} onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} tabIndex={0}>
               <rect x={pad.l + i * step} y={pad.t} width={step} height={ih} fill="transparent" />
               {d.y > 0 && <path className={hover === i ? 'bar hot' : 'bar'} d={`M${x},${pad.t + ih} V${y + Math.min(4, h)} q0,-4 4,-4 h${bw - 8} q4,0 4,4 V${pad.t + ih} Z`} />}
-              {(i === 0 || i === data.length - 1 || i % 7 === 0) && (
+              {(i % 7 === 0 || (i === data.length - 1 && (data.length - 1) % 7 >= 3)) && (
                 <text x={pad.l + i * step + step / 2} y={H - 8} textAnchor="middle" className="tick">
                   {new Date(d.x).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                 </text>

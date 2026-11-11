@@ -1,72 +1,110 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { BUCKET, supabase } from '../lib/supabase'
+import { Link, useNavigate } from 'react-router-dom'
+import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { OWNER } from '../content/legal'
+
+const CODES = ['+91', '+1', '+44', '+61', '+65', '+971', '+49', '+33']
+
+function splitPhone(p: string) {
+  const code = [...CODES].sort((a, b) => b.length - a.length).find((c) => p.startsWith(c)) ?? '+91'
+  return { code, rest: p.slice(code.length) }
+}
 
 export default function Settings() {
-  const { session, profile, signOut } = useAuth()
-  const [pw, setPw] = useState('')
-  const [msg, setMsg] = useState('')
+  const { user, setUser, signOut, isOwner } = useAuth()
+  const nav = useNavigate()
+  const initial = splitPhone(user?.phone ?? '')
+  const [name, setName] = useState(user?.full_name ?? '')
+  const [code, setCode] = useState(initial.code)
+  const [phone, setPhone] = useState(initial.rest)
+  const [linkedin, setLinkedin] = useState(user?.linkedin_url ?? '')
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
 
-  async function changePassword() {
-    if (pw.length < 8) return setMsg('Password must be at least 8 characters.')
-    const { error } = await supabase.auth.updateUser({ password: pw })
-    setMsg(error ? error.message : 'Password updated.')
-    setPw('')
-  }
-
-  async function deleteShelfData() {
-    if (!session) return
-    if (!confirm('Delete all your Bookshelf data? This removes every book you uploaded, your progress, bookmarks and ratings. It cannot be undone.')) return
+  const run = async (fn: () => Promise<string>) => {
+    setMsg(null)
     setBusy(true)
-    const uid = session.user.id
-    const { data: files } = await supabase.storage.from(BUCKET).list(uid, { limit: 1000 })
-    if (files?.length) await supabase.storage.from(BUCKET).remove(files.map((f) => `${uid}/${f.name}`))
-    await Promise.all([
-      supabase.from('shelf_bookmarks').delete().eq('user_id', uid),
-      supabase.from('shelf_progress').delete().eq('user_id', uid),
-      supabase.from('shelf_reactions').delete().eq('user_id', uid),
-    ])
-    await supabase.from('shelf_books').delete().eq('owner_id', uid)
-    setBusy(false)
-    setMsg('Your Bookshelf data has been deleted.')
+    try {
+      setMsg({ kind: 'ok', text: await fn() })
+    } catch (e) {
+      setMsg({ kind: 'error', text: e instanceof Error ? e.message : 'Something went wrong.' })
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
     <div className="settings">
       <h1>Account</h1>
-      <section className="card">
+
+      <section className="card form-grid">
         <h2>Your details</h2>
-        <dl className="details">
-          <dt>Name</dt><dd>{profile?.full_name ?? '—'}</dd>
-          <dt>Email</dt><dd>{session?.user.email}</dd>
-          <dt>Phone</dt><dd>{profile?.phone ?? '—'}</dd>
-        </dl>
-        <p className="muted">To correct your details, email <a href={`mailto:${OWNER.email}`}>{OWNER.email}</a>.</p>
+        <label>Full name<input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} /></label>
+        <label>Email<input value={user?.email ?? ''} disabled /></label>
+        <label>Phone number
+          <div className="row gap-s">
+            <select value={code} onChange={(e) => setCode(e.target.value)} aria-label="Country code">
+              {CODES.map((c) => <option key={c}>{c}</option>)}
+            </select>
+            <input inputMode="tel" value={phone} maxLength={16} onChange={(e) => setPhone(e.target.value)} />
+          </div>
+        </label>
+        <label><span>LinkedIn profile <span className="muted optional">(optional)</span></span>
+          <input type="url" value={linkedin} maxLength={200} onChange={(e) => setLinkedin(e.target.value)} placeholder="https://www.linkedin.com/in/your-name" />
+        </label>
+        <div>
+          <button className="btn primary" disabled={busy} onClick={() => run(async () => {
+            const res = await api.updateProfile({ full_name: name.trim(), phone: `${code}${phone.replace(/\D/g, '').replace(/^0+/, '')}`, linkedin_url: linkedin.trim() })
+            setUser(res.user)
+            return 'Your details are saved.'
+          })}>Save details</button>
+        </div>
       </section>
 
-      <section className="card">
+      <section className="card form-grid">
         <h2>Change password</h2>
-        <div className="row gap-s wrap">
-          <input type="password" placeholder="New password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />
-          <button className="btn" onClick={changePassword}>Update</button>
+        <label>Current password<input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" /></label>
+        <label>New password<input type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
+          <span className="muted hint">At least 10 characters, with letters and numbers. Other devices will be signed out.</span>
+        </label>
+        <div>
+          <button className="btn" disabled={busy} onClick={() => run(async () => {
+            await api.changePassword(current, next)
+            setCurrent('')
+            setNext('')
+            return 'Password updated. Other devices have been signed out.'
+          })}>Update password</button>
         </div>
       </section>
 
       <section className="card">
-        <h2>Your data</h2>
-        <p className="muted">
-          You can erase everything you've stored in Bookshelf below. To close your login account entirely, email{' '}
-          <a href={`mailto:${OWNER.email}?subject=Delete my account`}>{OWNER.email}</a> and it will be erased within 30 days, as set out in the <Link to="/privacy">Privacy Policy</Link>.
-        </p>
-        <div className="row gap-s wrap">
-          <button className="btn danger" onClick={deleteShelfData} disabled={busy}>{busy ? 'Deleting…' : 'Delete my Bookshelf data'}</button>
-          <button className="btn" onClick={signOut}>Sign out</button>
-        </div>
+        <h2>Delete account</h2>
+        {isOwner ? (
+          <p className="muted">The owner account can't be deleted from the app.</p>
+        ) : (
+          <>
+            <p className="muted">
+              This permanently erases your account, every book you uploaded, your reading progress, bookmarks and ratings. It can't be undone.
+              See the <Link to="/privacy">Privacy Policy</Link> for what we keep for legal reasons.
+            </p>
+            <button className="btn danger" disabled={busy} onClick={() => {
+              const typed = prompt('Type DELETE to permanently delete your account.')
+              if (typed !== 'DELETE') return
+              run(async () => {
+                await api.deleteAccount()
+                setUser(null)
+                nav('/login')
+                return 'Your account has been deleted.'
+              })
+            }}>Delete my account</button>
+          </>
+        )}
       </section>
-      {msg && <p className="ok">{msg}</p>}
+
+      <div><button className="btn" onClick={signOut}>Sign out</button></div>
+      {msg && <p className={msg.kind} role="status">{msg.text}</p>}
     </div>
   )
 }

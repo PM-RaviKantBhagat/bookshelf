@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { supabase, type Book, type Genre } from '../lib/supabase'
+import { api, type Book, type Genre } from '../lib/api'
 import { useAuth } from '../lib/auth'
 
 export default function EditBook({ book, genres, onClose, onSaved }: { book: Book; genres: Genre[]; onClose: () => void; onSaved: () => void }) {
@@ -13,12 +13,14 @@ export default function EditBook({ book, genres, onClose, onSaved }: { book: Boo
 
   async function save() {
     setBusy(true)
-    const patch: Partial<Book> = { title: title.trim() || book.title, author: author.trim() || null, genre }
-    if (isOwner) patch.is_library = lib
-    const { error } = await supabase.from('shelf_books').update(patch).eq('id', book.id)
-    setBusy(false)
-    if (error) return setErr(error.message)
-    onSaved()
+    try {
+      await api.updateBook(book.id, { title: title.trim() || book.title, author: author.trim() || null, genre, ...(isOwner ? { is_library: lib } : {}) })
+      onSaved()
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Could not save.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -28,8 +30,8 @@ export default function EditBook({ book, genres, onClose, onSaved }: { book: Boo
           <h2>Edit book</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Close">✕</button>
         </div>
-        <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-        <label>Author<input value={author} onChange={(e) => setAuthor(e.target.value)} /></label>
+        <label>Title<input value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)} /></label>
+        <label>Author<input value={author} maxLength={200} onChange={(e) => setAuthor(e.target.value)} /></label>
         <label>Genre
           <select value={genre} onChange={(e) => setGenre(e.target.value)}>
             {genres.map((g) => <option key={g.slug} value={g.slug}>{g.name}</option>)}
@@ -38,7 +40,7 @@ export default function EditBook({ book, genres, onClose, onSaved }: { book: Boo
         {isOwner && (
           <label className="check">
             <input type="checkbox" checked={lib} onChange={(e) => setLib(e.target.checked)} />
-            <span>Show in the shared library for all users</span>
+            <span>Show in the shared library for all users. Only for public-domain or openly licensed books, or ones you have permission to share.</span>
           </label>
         )}
         {err && <p className="error">{err}</p>}

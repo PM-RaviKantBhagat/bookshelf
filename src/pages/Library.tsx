@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BUCKET, supabase, type Book, type Genre, type Progress } from '../lib/supabase'
+import { api, type Book, type Genre, type Progress } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { coverColor, timeAgo } from '../lib/format'
 import BatchUpload from '../components/BatchUpload'
@@ -22,8 +22,8 @@ function Cover({ book, pct }: { book: Book; pct?: number }) {
 }
 
 export default function Library() {
-  const { session, profile } = useAuth()
-  const uid = session!.user.id
+  const { user } = useAuth()
+  const uid = user!.id
   const [books, setBooks] = useState<Book[]>([])
   const [genres, setGenres] = useState<Genre[]>([])
   const [progress, setProgress] = useState<Record<string, Progress>>({})
@@ -35,14 +35,12 @@ export default function Library() {
   const [editing, setEditing] = useState<Book | null>(null)
 
   const load = useCallback(async () => {
-    const [b, g, p] = await Promise.all([
-      supabase.from('shelf_books').select('*').order('created_at', { ascending: false }),
-      supabase.from('shelf_genres').select('*').order('sort'),
-      supabase.from('shelf_progress').select('book_id, location, pct, updated_at'),
-    ])
-    setBooks((b.data as Book[]) ?? [])
-    setGenres((g.data as Genre[]) ?? [])
-    setProgress(Object.fromEntries(((p.data as Progress[]) ?? []).map((x) => [x.book_id, x])))
+    try {
+      const [b, g] = await Promise.all([api.books(), api.genres()])
+      setBooks(b.books)
+      setGenres(g.genres)
+      setProgress(Object.fromEntries(b.progress.map((x) => [x.book_id!, x])))
+    } catch { /* shown as empty */ }
     setLoading(false)
   }, [])
 
@@ -58,7 +56,7 @@ export default function Library() {
     [books, progress],
   )
 
-  const tabBooks = books.filter((b) => (tab === 'mine' ? b.owner_id === uid : b.is_library))
+  const tabBooks = books.filter((b) => (tab === 'mine' ? b.owner_id === uid : b.is_library && !b.is_hidden))
   const genresInTab = new Set(tabBooks.map((b) => b.genre))
   const shown = tabBooks.filter((b) =>
     (genre === 'all' || b.genre === genre) &&
@@ -67,12 +65,15 @@ export default function Library() {
 
   async function remove(book: Book) {
     if (!confirm(`Delete "${book.title}"? This removes the file, your progress and bookmarks. It cannot be undone.`)) return
-    await supabase.storage.from(BUCKET).remove([book.file_path])
-    await supabase.from('shelf_books').delete().eq('id', book.id)
+    try {
+      await api.deleteBook(book.id)
+    } catch (e) {
+      alert(e instanceof Error ? e.message : 'Could not delete the book.')
+    }
     load()
   }
 
-  const firstName = profile?.full_name?.split(' ')[0]
+  const firstName = user?.full_name?.split(' ')[0]
 
   return (
     <div className="library">

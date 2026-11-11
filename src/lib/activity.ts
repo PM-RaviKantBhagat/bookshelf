@@ -1,4 +1,4 @@
-import { supabase } from './supabase'
+import { api } from './api'
 
 // Time tracking: every 30 seconds the app is open and visible, it records
 // 30 seconds against the book being read (or against "app time" when no
@@ -16,7 +16,7 @@ export function startActivityTracking() {
   if (timer) return
   timer = window.setInterval(() => {
     if (document.visibilityState !== 'visible') return
-    supabase.rpc('shelf_log_time', { p_book: currentBook, p_seconds: TICK }).then(() => {})
+    api.activity(currentBook, TICK).catch(() => {})
   }, TICK * 1000)
 }
 

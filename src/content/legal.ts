@@ -24,12 +24,12 @@ export const LEGAL: Record<string, { title: string; body: string }> = {
 
 **3. Eligibility.** You must be at least 18 years old. By signing up you confirm that you are.
 
-**4. Your account.** You must give accurate details (name, email, phone number) and keep your login secure. You are responsible for activity on your account. Tell me at once if you suspect misuse.
+**4. Your account.** You must give accurate details (name, email and phone number; a LinkedIn profile link is optional) and keep your login secure. You are responsible for activity on your account. Tell me at once if you suspect misuse.
 
 **5. Books you upload.**
 - You may upload only books you have the right to use: books you own in DRM-free form, public-domain works, or works you created or are licensed to use.
 - Your uploads stay private to your account. They are never shown to other users.
-- You keep all rights in your uploads. You give the Owner a limited licence to store, process and display them to you, and to run the App's features on them (reading, bookmarks, summaries, questions and answers, audio). This licence ends when you delete the book or your data.
+- You keep all rights in your uploads. You give the Owner a limited licence to store, process and display them to you, and to run the App's features on them (reading, bookmarks, summaries, questions and answers, audio). This licence ends when you delete the book or your account.
 - Do not upload pirated, DRM-stripped or unlawful material. See the Copyright and Takedown Policy.
 
 **6. The Owner's library.** Books the Owner places in the shared library are offered for personal reading inside the App only. You may not download, copy, redistribute or resell them.
@@ -40,7 +40,7 @@ export const LEGAL: Record<string, { title: string; body: string }> = {
 
 **9. Free and paid plans.** Some features may have usage limits or require payment. Prices, limits and refund terms will be shown before you pay. I may change plans with reasonable notice.
 
-**10. Suspension and termination.** You can delete your Bookshelf data at any time from Account, and ask for your login to be closed by email. I may suspend or close accounts that breach these Terms, especially for copyright infringement, after notice where practical.
+**10. Suspension and termination.** You can permanently delete your account at any time from the Account page. I may suspend or close accounts that breach these Terms, especially for copyright infringement, after notice where practical.
 
 **11. Availability.** The App is provided "as is". I work to keep it running and your data safe, but I do not guarantee it will be uninterrupted or error-free. Keep your own copies of your books.
 
@@ -60,31 +60,31 @@ export const LEGAL: Record<string, { title: string; body: string }> = {
 ${OWNER.name}, sole owner of ${A}, is the Data Fiduciary for your personal data under India's Digital Personal Data Protection Act, 2023. This policy says what I collect, why, who sees it, and how you control it.
 
 ## What I collect and why
-- **Account details:** name, email, phone number, password (stored encrypted), to create your account, log you in and contact you about it.
+- **Account details:** name, email, phone number, an optional LinkedIn profile link, and your password (stored only as a one-way scrambled hash that nobody, including me, can read), to create your account, log you in and contact you about it.
 - **Your books:** files you upload, their titles, authors and genres, to store and show them to you and run the App's features.
-- **Reading activity:** books opened, pages read, time spent, bookmarks, likes and ratings, to resume where you left off, show your progress and improve the library.
+- **Reading activity:** books opened, pages read, time spent, bookmarks, likes, ratings and any reports you send, to resume where you left off, show your progress and improve the library.
 - **AI and audio requests:** questions you ask, summaries and audio generated, to answer you and keep results so you don't wait twice.
 - **Device and log data:** device type, app version, IP address, error logs, for security, fixing bugs and preventing abuse.
 
 I do not sell your data, and I do not use it for third-party advertising.
 
 ## What the Owner can see
-I run an owner dashboard to manage the App. It shows each user's name, email, phone number, sign-up date, time spent in the App, and which books they read, like or abandon, including the titles of books they upload. I use this only to run, support and improve the App. I do not open or read the contents of your private uploads unless you ask me to for support, or the law requires it.
+I run an owner dashboard to manage the App. It shows each user's name, email, phone number, LinkedIn link (if given), sign-up date, time spent in the App, and which books they read, like or abandon, including the titles of books they upload. I use this only to run, support and improve the App. I do not open or read the contents of your private uploads unless you ask me to for support, or the law requires it.
 
 ## Who processes data for me
-Trusted service providers process data only on my instructions: Supabase (database and file storage), Cloudflare (hosting), Anthropic (AI summaries and answers, when those features launch) and a text-to-speech provider (audio, when it launches). Book text is sent to the AI or audio provider only when you use those features. Some providers may store data outside India; I transfer data only where Indian law allows.
+Trusted service providers process data only on my instructions: Cloudflare (hosting, database and file storage), Anthropic (AI summaries and answers, when those features launch) and a text-to-speech provider (audio, when it launches). Book text is sent to the AI or audio provider only when you use those features. Some providers may store data outside India; I transfer data only where Indian law allows.
 
 ## Consent
-By signing up you consent to this processing for the purposes above. You can withdraw consent at any time by deleting your data in Account or emailing me. Withdrawing stops future processing; it does not undo processing already done.
+By signing up you consent to this processing for the purposes above. You can withdraw consent at any time by deleting your account on the Account page or emailing me. Withdrawing stops future processing; it does not undo processing already done.
 
 ## How long I keep it
-Account data and books are kept while your account is active. When you ask me to close your account, I erase your personal data and uploads within 30 days, except security logs, which I keep for at least one year as required by law, and anything I must keep for legal reasons.
+Account data and books are kept while your account is active. When you delete your account, your personal data and uploads are erased immediately from the live system, and from backups within 30 days, except security logs, which I keep for at least one year as required by law, and anything I must keep for legal reasons.
 
 ## Your rights
 You can ask to see a summary of your data, correct or update it, erase it, and nominate someone to exercise your rights if you die or become incapacitated. Email ${OWNER.email} and I will respond within the legal time limit. You may also complain to the Data Protection Board of India.
 
 ## Security
-Data is encrypted in transit and at rest, access is limited to the Owner, and access is logged. If a breach affects your data, I will tell you without delay and report it to the Data Protection Board within 72 hours, as required.
+Data is encrypted in transit and at rest, book files are never publicly accessible, logins are rate-limited, access is limited to the Owner, and owner actions are logged. If a breach affects your data, I will tell you without delay and report it to the Data Protection Board within 72 hours, as required.
 
 ## Children
 The App is for adults (18+). If I learn a child has signed up, I will delete the account.
@@ -108,7 +108,7 @@ Email ${OWNER.email} with the subject "Copyright notice" and include:
 4. A statement that you believe in good faith the use is not authorised, and that your notice is accurate
 
 ## What happens next
-I acknowledge notices within 24 hours, disable access to the material while I review it, and decide within 15 days. The user who uploaded it is told and may respond.
+Signed-in readers can also use the "Report this book" button on any shared-library book; it is hidden from everyone straight away. I acknowledge notices within 24 hours, disable access to the material while I review it, and decide within 15 days. The user who uploaded it is told and may respond.
 
 ## Repeat infringers
 Accounts that upload infringing material more than once will be closed.`,
