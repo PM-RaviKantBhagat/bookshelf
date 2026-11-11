@@ -1,0 +1,245 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { BUCKET, supabase, type Book, type Bookmark, type Reaction } from '../lib/supabase'
+import { setCurrentBook } from '../lib/activity'
+import { timeAgo } from '../lib/format'
+import PdfView from '../components/PdfView'
+import EpubView from '../components/EpubView'
+import type { ReaderHandle, Theme } from '../components/viewTypes'
+
+const prefKey = 'bookshelf.reader'
+function loadPrefs(): { theme: Theme; pdfZoom: number; epubFont: number } {
+  try {
+    return { theme: 'light', pdfZoom: 100, epubFont: 100, ...JSON.parse(localStorage.getItem(prefKey) ?? '{}') }
+  } catch {
+    return { theme: 'light', pdfZoom: 100, epubFont: 100 }
+  }
+}
+
+export default function Reader() {
+  const { id } = useParams()
+  const [book, setBook] = useState<Book | null>(null)
+  const [data, setData] = useState<ArrayBuffer | null>(null)
+  const [start, setStart] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const [bookmarks, setBookmarks] = useState<Bookmark[]>([])
+  const [reaction, setReaction] = useState<Reaction | null>(null)
+  const [panel, setPanel] = useState(false)
+  const [prefs, setPrefs] = useState(loadPrefs)
+  const [loc, setLoc] = useState<{ location: string; pct: number; label: string } | null>(null)
+  const [saved, setSaved] = useState<'idle' | 'saving' | 'saved'>('idle')
+  const view = useRef<ReaderHandle>(null)
+  const pending = useRef<{ location: string; pct: number } | null>(null)
+  const saveTimer = useRef<number | undefined>(undefined)
+
+  // Load book, saved position, bookmarks, reaction, then the file itself.
+  useEffect(() => {
+    if (!id) return
+    setCurrentBook(id)
+    let alive = true
+    ;(async () => {
+      const { data: b, error: be } = await supabase.from('shelf_books').select('*').eq('id', id).maybeSingle()
+      if (!alive) return
+      if (be || !b) return setError('This book could not be found, or you no longer have access to it.')
+      setBook(b as Book)
+      const [p, bm, r] = await Promise.all([
+        supabase.from('shelf_progress').select('location').eq('book_id', id).maybeSingle(),
+        supabase.from('shelf_bookmarks').select('*').eq('book_id', id).order('created_at', { ascending: false }),
+        supabase.from('shelf_reactions').select('book_id, liked, rating').eq('book_id', id).maybeSingle(),
+      ])
+      if (!alive) return
+      setStart((p.data as { location: string } | null)?.location ?? null)
+      setBookmarks((bm.data as Bookmark[]) ?? [])
+      setReaction((r.data as Reaction | null) ?? { book_id: id, liked: null, rating: null })
+      const { data: file, error: fe } = await supabase.storage.from(BUCKET).download((b as Book).file_path)
+      if (!alive) return
+      if (fe || !file) return setError('The book file could not be opened. Please check your connection and try again.')
+      setData(await file.arrayBuffer())
+    })()
+    return () => {
+      alive = false
+      setCurrentBook(null)
+    }
+  }, [id])
+
+  useEffect(() => { localStorage.setItem(prefKey, JSON.stringify(prefs)) }, [prefs])
+
+  const flush = useCallback(async () => {
+    const p = pending.current
+    if (!p || !id) return
+    pending.current = null
+    setSaved('saving')
+    await supabase.from('shelf_progress').upsert(
+      { book_id: id, location: p.location, pct: Math.round(p.pct * 100) / 100, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id,book_id' },
+    )
+    setSaved('saved')
+  }, [id])
+
+  // Save position shortly after each page turn, and when leaving.
+  const onLocation = useCallback((location: string, pct: number, label: string) => {
+    setLoc({ location, pct, label })
+    pending.current = { location, pct }
+    window.clearTimeout(saveTimer.current)
+    saveTimer.current = window.setTimeout(flush, 1200)
+  }, [flush])
+
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === 'hidden') flush() }
+    document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('pagehide', flush)
+    return () => {
+      document.removeEventListener('visibilitychange', onHide)
+      window.removeEventListener('pagehide', flush)
+      window.clearTimeout(saveTimer.current)
+      flush()
+    }
+  }, [flush])
+
+  // Keyboard navigation for the page itself.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === 'INPUT') return
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') view.current?.next()
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') view.current?.prev()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  async function addBookmark() {
+    if (!loc || !id) return
+    const label = prompt('Name this bookmark (optional)', loc.label) ?? null
+    if (label === null) return
+    const { data: row } = await supabase
+      .from('shelf_bookmarks')
+      .insert({ book_id: id, location: loc.location, pct: Math.round(loc.pct * 100) / 100, label: label.trim() || loc.label })
+      .select()
+      .single()
+    if (row) setBookmarks((b) => [row as Bookmark, ...b])
+    setPanel(true)
+  }
+
+  async function removeBookmark(bm: Bookmark) {
+    await supabase.from('shelf_bookmarks').delete().eq('id', bm.id)
+    setBookmarks((b) => b.filter((x) => x.id !== bm.id))
+  }
+
+  async function react(patch: Partial<Reaction>) {
+    if (!id || !reaction) return
+    const next = { ...reaction, ...patch }
+    setReaction(next)
+    await supabase.from('shelf_reactions').upsert(
+      { book_id: id, liked: next.liked, rating: next.rating, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id,book_id' },
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="center reader-error">
+        <p>{error}</p>
+        <Link to="/" className="btn">Back to library</Link>
+      </div>
+    )
+  }
+
+  const isPdf = book?.format === 'pdf'
+  const zoom = isPdf ? prefs.pdfZoom : prefs.epubFont
+  const setZoom = (d: number) =>
+    setPrefs((p) => (isPdf
+      ? { ...p, pdfZoom: Math.min(250, Math.max(50, p.pdfZoom + d)) }
+      : { ...p, epubFont: Math.min(200, Math.max(70, p.epubFont + d)) }))
+  const nextTheme: Record<Theme, Theme> = { light: 'sepia', sepia: 'dark', dark: 'light' }
+  const finished = (loc?.pct ?? 0) >= 98
+
+  return (
+    <div className={`reader theme-${prefs.theme}`}>
+      <header className="reader-bar">
+        <Link to="/" className="icon-btn" aria-label="Back to library">←</Link>
+        <div className="reader-title">
+          <strong>{book?.title ?? 'Loading…'}</strong>
+          <span className="muted">{loc?.label}{saved === 'saved' ? ' · Saved' : saved === 'saving' ? ' · Saving…' : ''}</span>
+        </div>
+        <div className="reader-tools">
+          <button className="icon-btn" onClick={() => setZoom(-10)} aria-label={isPdf ? 'Zoom out' : 'Smaller text'} title={isPdf ? 'Zoom out' : 'Smaller text'}>A−</button>
+          <span className="zoom-val">{zoom}%</span>
+          <button className="icon-btn" onClick={() => setZoom(10)} aria-label={isPdf ? 'Zoom in' : 'Larger text'} title={isPdf ? 'Zoom in' : 'Larger text'}>A+</button>
+          <button className="icon-btn" onClick={() => setPrefs((p) => ({ ...p, theme: nextTheme[p.theme] }))} aria-label="Change reading theme" title={`Theme: ${prefs.theme}`}>◐</button>
+          <button className={`icon-btn ${reaction?.liked === true ? 'on' : ''}`} onClick={() => react({ liked: reaction?.liked === true ? null : true })} aria-label="Like this book" title="Like">👍</button>
+          <button className={`icon-btn ${reaction?.liked === false ? 'on' : ''}`} onClick={() => react({ liked: reaction?.liked === false ? null : false })} aria-label="Dislike this book" title="Not for me">👎</button>
+          <button className="icon-btn" onClick={addBookmark} disabled={!loc} aria-label="Add bookmark" title="Add bookmark">🔖</button>
+          <button className={`icon-btn ${panel ? 'on' : ''}`} onClick={() => setPanel((v) => !v)} aria-label="Show bookmarks" title="Bookmarks">☰</button>
+        </div>
+      </header>
+
+      <div className="reader-body">
+        <div className="reader-stage">
+          {!data || !book ? (
+            <p className="muted center">Opening your book…</p>
+          ) : isPdf ? (
+            <PdfView ref={view} data={data} start={start} zoom={prefs.pdfZoom} theme={prefs.theme} onLocation={onLocation} onReady={() => {}} />
+          ) : (
+            <EpubView ref={view} data={data} start={start} zoom={prefs.epubFont} theme={prefs.theme} onLocation={onLocation} onReady={() => {}} />
+          )}
+          <button className="tap-zone left" onClick={() => view.current?.prev()} aria-label="Previous page" />
+          <button className="tap-zone right" onClick={() => view.current?.next()} aria-label="Next page" />
+        </div>
+
+        {panel && (
+          <aside className="bookmarks">
+            <div className="row between">
+              <h3>Bookmarks</h3>
+              <button className="icon-btn" onClick={() => setPanel(false)} aria-label="Close bookmarks">✕</button>
+            </div>
+            <button className="btn small" onClick={addBookmark} disabled={!loc}>+ Bookmark this page</button>
+            {bookmarks.length === 0 ? (
+              <p className="muted">No bookmarks yet. Your reading position is saved automatically.</p>
+            ) : (
+              <ul>
+                {bookmarks.map((bm) => (
+                  <li key={bm.id}>
+                    <button className="bm-jump" onClick={() => { view.current?.goto(bm.location); setPanel(false) }}>
+                      <strong>{bm.label || 'Bookmark'}</strong>
+                      <span className="muted">{Math.round(bm.pct)}% · {timeAgo(bm.created_at)}</span>
+                    </button>
+                    <button className="link danger" onClick={() => removeBookmark(bm)} aria-label="Delete bookmark">Delete</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="rate">
+              <h3>Your rating</h3>
+              <div className="stars" role="radiogroup" aria-label="Rate this book">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button key={n} role="radio" aria-checked={reaction?.rating === n} className={(reaction?.rating ?? 0) >= n ? 'star on' : 'star'}
+                    onClick={() => react({ rating: reaction?.rating === n ? null : n })} aria-label={`${n} star${n > 1 ? 's' : ''}`}>★</button>
+                ))}
+              </div>
+            </div>
+          </aside>
+        )}
+      </div>
+
+      <footer className="reader-foot">
+        <button className="btn small" onClick={() => view.current?.prev()}>‹ Prev</button>
+        <div className="progress" aria-label={`${Math.round(loc?.pct ?? 0)}% read`}>
+          <span style={{ width: `${loc?.pct ?? 0}%` }} />
+        </div>
+        <span className="muted pct">{Math.round(loc?.pct ?? 0)}%</span>
+        <button className="btn small" onClick={() => view.current?.next()}>Next ›</button>
+      </footer>
+
+      {finished && !reaction?.rating && (
+        <div className="finish-toast">
+          <span>You've reached the end. How was it?</span>
+          <div className="stars">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button key={n} className="star" onClick={() => react({ rating: n })} aria-label={`${n} stars`}>★</button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

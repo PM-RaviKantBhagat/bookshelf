@@ -1,0 +1,18 @@
+export type Theme = 'light' | 'sepia' | 'dark'
+
+export type ReaderHandle = {
+  next: () => void
+  prev: () => void
+  goto: (location: string) => void
+}
+
+export type ViewProps = {
+  data: ArrayBuffer
+  /** Saved position: a page number for PDFs, a CFI string for EPUBs. */
+  start: string | null
+  /** PDF: zoom percent. EPUB: font size percent. */
+  zoom: number
+  theme: Theme
+  onLocation: (location: string, pct: number, label: string) => void
+  onReady: (totalPages?: number) => void
+}
