@@ -27,6 +27,7 @@ manifest.navigationDividerColorDark = Color('#0f0e15')
 manifest.backgroundColor = Color('#f5f5f9')
 manifest.appVersionName = `1.0.${versionCode}`
 manifest.appVersionCode = versionCode
+manifest.minSdkVersion = 24 // Android 7.0+, required by the Android browser helper library
 manifest.enableNotifications = false
 manifest.fallbackType = 'customtabs'
 manifest.signingKey = { path: resolve('bookshelf.keystore'), alias: 'bookshelf' }
