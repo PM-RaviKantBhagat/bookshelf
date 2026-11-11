@@ -3,17 +3,22 @@ import { Link, useParams } from 'react-router-dom'
 import { api, type Book, type Bookmark, type Reaction } from '../lib/api'
 import { setCurrentBook } from '../lib/activity'
 import { timeAgo } from '../lib/format'
-import { AArrowDown, AArrowUp, ArrowLeft, BookmarkPlus, ChevronLeft, ChevronRight, Flag, ListOrdered, SunMoon, ThumbsDown, ThumbsUp, X } from 'lucide-react'
+import { AArrowDown, AArrowUp, ArrowLeft, Maximize, MoveHorizontal, BookmarkPlus, ChevronLeft, ChevronRight, Flag, ListOrdered, SunMoon, ThumbsDown, ThumbsUp, X } from 'lucide-react'
 import PdfView from '../components/PdfView'
 import EpubView from '../components/EpubView'
 import type { ReaderHandle, Theme } from '../components/viewTypes'
 
 const prefKey = 'bookshelf.reader'
-function loadPrefs(): { theme: Theme; pdfZoom: number; epubFont: number } {
+type Prefs = { theme: Theme; pdfZoom: number; epubFont: number; pdfFit: 'page' | 'width' }
+const DEFAULTS: Prefs = { theme: 'light', pdfZoom: 100, epubFont: 100, pdfFit: 'page' }
+function loadPrefs(): Prefs {
   try {
-    return { theme: 'light', pdfZoom: 100, epubFont: 100, ...JSON.parse(localStorage.getItem(prefKey) ?? '{}') }
+    const p = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(prefKey) ?? '{}') } as Prefs
+    // Zoom used to be relative to page width; start everyone fresh at a fitted page.
+    if (!('pdfFit' in JSON.parse(localStorage.getItem(prefKey) ?? '{}'))) p.pdfZoom = 100
+    return p
   } catch {
-    return { theme: 'light', pdfZoom: 100, epubFont: 100 }
+    return DEFAULTS
   }
 }
 
@@ -167,6 +172,12 @@ export default function Reader() {
           <button className="icon-btn" onClick={() => setZoom(-10)} aria-label={isPdf ? 'Zoom out' : 'Smaller text'} title={isPdf ? 'Zoom out' : 'Smaller text'}><AArrowDown size={19} /></button>
           <span className="zoom-val">{zoom}%</span>
           <button className="icon-btn" onClick={() => setZoom(10)} aria-label={isPdf ? 'Zoom in' : 'Larger text'} title={isPdf ? 'Zoom in' : 'Larger text'}><AArrowUp size={19} /></button>
+          {isPdf && (
+            <button className="icon-btn" onClick={() => setPrefs((p) => ({ ...p, pdfFit: p.pdfFit === 'page' ? 'width' : 'page', pdfZoom: 100 }))}
+              aria-label={prefs.pdfFit === 'page' ? 'Fit to width' : 'Fit whole page'} title={prefs.pdfFit === 'page' ? 'Fit to width (bigger text)' : 'Fit whole page'}>
+              {prefs.pdfFit === 'page' ? <MoveHorizontal size={19} /> : <Maximize size={18} />}
+            </button>
+          )}
           <button className="icon-btn" onClick={() => setPrefs((p) => ({ ...p, theme: nextTheme[p.theme] }))} aria-label="Change reading theme" title={`Theme: ${prefs.theme}`}><SunMoon size={19} /></button>
           <button className={`icon-btn ${reaction?.liked === true ? 'on' : ''}`} onClick={() => react({ liked: reaction?.liked === true ? null : true })} aria-label="Like this book" title="Like"><ThumbsUp size={18} /></button>
           <button className={`icon-btn ${reaction?.liked === false ? 'on' : ''}`} onClick={() => react({ liked: reaction?.liked === false ? null : false })} aria-label="Dislike this book" title="Not for me"><ThumbsDown size={18} /></button>
@@ -180,7 +191,7 @@ export default function Reader() {
           {!data || !book ? (
             <p className="muted center">Opening your book…</p>
           ) : isPdf ? (
-            <PdfView ref={view} data={data} start={start} zoom={prefs.pdfZoom} theme={prefs.theme} onLocation={onLocation} onReady={() => {}} />
+            <PdfView ref={view} data={data} start={start} zoom={prefs.pdfZoom} theme={prefs.theme} fit={prefs.pdfFit} onLocation={onLocation} onReady={() => {}} />
           ) : (
             <EpubView ref={view} data={data} start={start} zoom={prefs.epubFont} theme={prefs.theme} onLocation={onLocation} onReady={() => {}} />
           )}

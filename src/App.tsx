@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { ChartNoAxesCombined, LibraryBig, LogOut, User, type LucideIcon } from 'lucide-react'
+import { ChartNoAxesCombined, LibraryBig, LogOut, Moon, Sun, User, type LucideIcon } from 'lucide-react'
+import { setTheme } from './lib/theme'
 import { useAuth } from './lib/auth'
 import { startActivityTracking, stopActivityTracking } from './lib/activity'
 import Login from './pages/Login'
@@ -13,6 +14,17 @@ const Reader = lazy(() => import('./pages/Reader'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 
 type Item = { to: string; label: string; icon: LucideIcon; end?: boolean }
+
+function ThemeToggle({ withLabel }: { withLabel?: boolean }) {
+  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark')
+  const flip = () => { setTheme(dark ? 'light' : 'dark'); setDark(!dark) }
+  const Icon = dark ? Sun : Moon
+  return withLabel ? (
+    <button className="side-link" onClick={flip}><Icon size={19} strokeWidth={1.9} /><span>{dark ? 'Light mode' : 'Dark mode'}</span></button>
+  ) : (
+    <button className="icon-btn" onClick={flip} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}><Icon size={19} /></button>
+  )
+}
 
 export function Avatar({ name, size = 'md' }: { name?: string | null; size?: 'sm' | 'md' }) {
   const initial = (name || 'You').charAt(0).toUpperCase()
@@ -80,13 +92,14 @@ function Shell({ children }: { children: ReactNode }) {
               <span>{isOwner ? 'Owner' : 'Reader'}</span>
             </span>
           </Link>
+          <ThemeToggle withLabel />
           <button className="side-link" onClick={signOut}><LogOut size={19} strokeWidth={1.9} /><span>Sign out</span></button>
         </div>
       </aside>
 
       <header className="mobile-top">
         <Link to="/" className="brand" aria-label="Bookshelf home"><img src="/favicon.svg" alt="" width={28} height={28} /><span>Bookshelf</span></Link>
-        <Link to="/settings" aria-label="Account"><Avatar name={user.full_name} size="sm" /></Link>
+        <span className="row gap-s"><ThemeToggle /><Link to="/settings" aria-label="Account"><Avatar name={user.full_name} size="sm" /></Link></span>
       </header>
 
       <div className="content">

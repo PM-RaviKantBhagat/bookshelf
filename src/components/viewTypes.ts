@@ -13,6 +13,8 @@ export type ViewProps = {
   /** PDF: zoom percent. EPUB: font size percent. */
   zoom: number
   theme: Theme
+  /** PDF only: fit the whole page on screen, or fill the width. */
+  fit?: 'page' | 'width'
   onLocation: (location: string, pct: number, label: string) => void
   onReady: (totalPages?: number) => void
 }

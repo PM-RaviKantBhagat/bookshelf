@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { getTheme, setTheme, type ThemeChoice } from '../lib/theme'
 
 const CODES = ['+91', '+1', '+44', '+61', '+65', '+971', '+49', '+33']
 
@@ -22,6 +23,7 @@ export default function Settings() {
   const [next, setNext] = useState('')
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [theme, setThemeState] = useState<ThemeChoice>(getTheme())
 
   const run = async (fn: () => Promise<string>) => {
     setMsg(null)
@@ -60,6 +62,15 @@ export default function Settings() {
             setUser(res.user)
             return 'Your details are saved.'
           })}>Save details</button>
+        </div>
+      </section>
+
+      <section className="card form-grid">
+        <h2>Appearance</h2>
+        <div className="tabs" role="tablist" aria-label="Theme">
+          {([['light', 'Light'], ['dark', 'Dark'], ['system', 'Match device']] as [ThemeChoice, string][]).map(([v, label]) => (
+            <button key={v} role="tab" aria-selected={theme === v} className={theme === v ? 'active' : ''} onClick={() => { setTheme(v); setThemeState(v) }}>{label}</button>
+          ))}
         </div>
       </section>
 

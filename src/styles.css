@@ -22,26 +22,25 @@
   --font: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, "Noto Sans Devanagari", sans-serif;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0f0e15;
-    --card: #18171f;
-    --ink: #ecebf3;
-    --muted: #a3a1b3;
-    --line: #2a2835;
-    --brand: #a593ff;
-    --brand-deep: #c2b6ff;
-    --brand-soft: #241f3d;
-    --hero: #3b2a99;
-    --on-brand: #120d2b;
-    --accent: #ff9a6b;
-    --accent-deep: #ffb894;
-    --accent-soft: #33221a;
-    --bad: #ff8f80;
-    --bad-soft: #3a1f1c;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 30px -18px rgb(0 0 0 / 0.6);
-    color-scheme: dark;
-  }
+/* Dark theme: only when the reader picks it (or picks 'Match device' on a dark device). */
+:root[data-theme="dark"] {
+  --paper: #0f0e15;
+  --card: #18171f;
+  --ink: #ecebf3;
+  --muted: #a3a1b3;
+  --line: #2a2835;
+  --brand: #a593ff;
+  --brand-deep: #c2b6ff;
+  --brand-soft: #241f3d;
+  --hero: #3b2a99;
+  --on-brand: #120d2b;
+  --accent: #ff9a6b;
+  --accent-deep: #ffb894;
+  --accent-soft: #33221a;
+  --bad: #ff8f80;
+  --bad-soft: #3a1f1c;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 30px -18px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -206,7 +205,7 @@ section.card, div.card, article.legal { padding: 20px; }
 .auth-features { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 14px; }
 .auth-features li { display: flex; align-items: center; gap: 14px; font-weight: 600; }
 .auth-features .tile { background: #fff; color: var(--brand); }
-@media (prefers-color-scheme: dark) { .auth-features .tile { background: var(--card); } }
+:root[data-theme="dark"] .auth-features .tile { background: var(--card); }
 .auth-form-side { padding: 40px 24px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 32px; }
 @media (min-width: 640px) { .auth-form-side { padding: 40px 48px; } }
 .auth-card { width: 100%; max-width: 400px; display: grid; gap: 16px; }
@@ -319,7 +318,8 @@ a:hover > .cover { transform: translateY(-2px); }
 @media (max-width: 640px) { .zoom-val { display: none; } .reader-bar { flex-wrap: wrap; } .reader-tools { width: 100%; justify-content: space-between; } }
 .reader-body { position: relative; display: flex; min-height: 0; }
 .reader-stage { position: relative; flex: 1; min-width: 0; min-height: 0; }
-.pdf-wrap { position: absolute; inset: 0; overflow: auto; display: grid; justify-items: center; align-content: start; padding: 12px 8px 24px; }
+.pdf-wrap { position: absolute; inset: 0; overflow: auto; display: grid; justify-items: center; align-content: start; padding: 12px 8px 12px; }
+.pdf-wrap.fit-page { align-content: center; }
 .pdf-page { box-shadow: 0 2px 16px rgba(0,0,0,0.12); background: #fff; max-width: none; border-radius: 4px; }
 .pdf-wrap.theme-dark .pdf-page { filter: invert(0.9) hue-rotate(180deg); }
 .pdf-wrap.theme-sepia .pdf-page { filter: sepia(0.35); }
