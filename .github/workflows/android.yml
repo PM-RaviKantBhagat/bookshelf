@@ -60,7 +60,7 @@ jobs:
             UNSIGNED=$(find twa/app/build/outputs/apk/release -name '*.apk' | head -1)
             "$BT/zipalign" -p -f 4 "$UNSIGNED" aligned.apk
             "$BT/apksigner" sign --ks bookshelf.keystore --ks-key-alias bookshelf \
-              --ks-pass file:keystore-password.txt --key-pass file:keystore-password.txt \
+              --ks-pass file:keystore-password.txt \
               --out bookshelf.apk aligned.apk
             "$BT/apksigner" verify --print-certs bookshelf.apk
             ls -la bookshelf.apk
