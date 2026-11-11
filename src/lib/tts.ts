@@ -49,45 +49,102 @@ export async function voiceOptions(): Promise<VoiceOption[]> {
   return opts.sort((a, b) => rank(a) - rank(b))
 }
 
-/** Splits text into short pieces; browsers cut off very long utterances. */
-export function chunkText(text: string, max = 220): string[] {
-  const clean = text.replace(/\s+/g, ' ').replace(/-\s(?=[a-z])/g, '').trim()
-  if (!clean) return []
-  const sentences = clean.match(/[^.!?।]+[.!?।]+["')\]]*\s*|[^.!?।]+$/g) ?? [clean]
-  const out: string[] = []
-  let cur = ''
-  for (const s of sentences) {
-    if ((cur + s).length > max && cur) {
-      out.push(cur.trim())
-      cur = ''
-    }
-    if (s.length > max) {
-      for (const part of s.match(new RegExp(`.{1,${max}}(\\s|$)`, 'g')) ?? [s]) out.push(part.trim())
-    } else cur += s
+export type Chunk = { text: string; start: number; end: number }
+
+/**
+ * Splits page text into sentence-sized pieces (browsers cut off very long utterances),
+ * keeping each piece's position in the page text so it can be highlighted.
+ */
+export function chunkText(text: string, max = 220): Chunk[] {
+  const out: Chunk[] = []
+  const push = (start: number, end: number) => {
+    while (start < end && text[start] === ' ') start++
+    while (end > start && text[end - 1] === ' ') end--
+    if (end > start) out.push({ text: text.slice(start, end), start, end })
   }
-  if (cur.trim()) out.push(cur.trim())
-  return out.filter(Boolean)
+  const re = /[^.!?।]+[.!?।]+["')\]’”]*\s*|[^.!?।]+$/g
+  let curStart = -1
+  let curEnd = -1
+  let m: RegExpExecArray | null
+  while ((m = re.exec(text))) {
+    const s = m.index
+    const e = s + m[0].length
+    if (e - s > max) {
+      if (curStart >= 0) { push(curStart, curEnd); curStart = -1 }
+      // Very long sentence: split at spaces.
+      let p = s
+      while (p < e) {
+        let q = Math.min(p + max, e)
+        if (q < e) {
+          const sp = text.lastIndexOf(' ', q)
+          if (sp > p) q = sp
+        }
+        push(p, q)
+        p = q
+      }
+      continue
+    }
+    // One sentence per piece, so the highlight follows sentence by sentence.
+    // Only very short fragments (headings, "Yes.") are joined to the next sentence.
+    if (curStart < 0) { curStart = s; curEnd = e }
+    else if (curEnd - curStart >= 40 || e - curStart > max) { push(curStart, curEnd); curStart = s; curEnd = e }
+    else curEnd = e
+  }
+  if (curStart >= 0) push(curStart, curEnd)
+  return out
+}
+
+/** Joins words split across lines ("manage- ment" → "management") for speech, keeping a map back to the original. */
+function forSpeech(s: string) {
+  let said = ''
+  const map: number[] = []
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '-' && s[i + 1] === ' ' && /[a-z]/.test(s[i + 2] ?? '')) { i++; continue }
+    said += s[i]
+    map.push(i)
+  }
+  return { said, map }
+}
+
+export type SpeakEvents = {
+  voice?: SpeechSynthesisVoice
+  rate: number
+  onDone: () => void
+  onError?: (msg: string) => void
+  /** A piece starts being read. */
+  onChunk?: (chunk: Chunk) => void
+  /** A word starts being read (only on voices that report word positions). Offsets are in page text. */
+  onWord?: (chunk: Chunk, start: number, end: number) => void
 }
 
 /**
- * Speaks a list of text pieces in order. Returns a function that stops it.
+ * Speaks the pieces in order. Returns a function that stops it.
  * onDone fires only when every piece finished naturally (not when stopped).
  */
-export function speakChunks(
-  chunks: string[],
-  opts: { voice?: SpeechSynthesisVoice; rate: number; onDone: () => void; onError?: (msg: string) => void },
-) {
+export function speakChunks(chunks: Chunk[], opts: SpeakEvents) {
   let i = 0
   let stopped = false
   const next = () => {
     if (stopped) return
     if (i >= chunks.length) return opts.onDone()
-    const u = new SpeechSynthesisUtterance(chunks[i++])
+    const chunk = chunks[i++]
+    const { said, map } = forSpeech(chunk.text)
+    const u = new SpeechSynthesisUtterance(said)
     if (opts.voice) {
       u.voice = opts.voice
       u.lang = opts.voice.lang
     } else u.lang = 'en-IN'
     u.rate = opts.rate
+    u.onstart = () => { if (!stopped) opts.onChunk?.(chunk) }
+    u.onboundary = (e) => {
+      if (stopped || (e.name && e.name !== 'word')) return
+      const from = e.charIndex
+      const len = e.charLength || (said.slice(from).match(/^\S+/)?.[0].length ?? 0)
+      if (!len || from >= map.length) return
+      const a = chunk.start + map[from]
+      const b = chunk.start + map[Math.min(from + len - 1, map.length - 1)] + 1
+      opts.onWord?.(chunk, a, b)
+    }
     u.onend = () => next()
     u.onerror = (e) => {
       if (stopped || e.error === 'interrupted' || e.error === 'canceled') return

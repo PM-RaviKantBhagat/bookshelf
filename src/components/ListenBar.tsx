@@ -37,7 +37,8 @@ export default function ListenBar({ view, location, onClose }: { view: RefObject
   const stop = useCallback(() => {
     stopRef.current()
     stopRef.current = () => {}
-  }, [])
+    view.current?.highlight(-1, -1)
+  }, [view])
 
   const readPage = useCallback(async () => {
     stop()
@@ -62,7 +63,11 @@ export default function ListenBar({ view, location, onClose }: { view: RefObject
     stopRef.current = speakChunks(chunks, {
       voice: voice?.voice,
       rate: prefs.rate,
+      // Live highlight: the sentence being read, plus the current word where the voice reports it.
+      onChunk: (c) => view.current?.highlight(c.start, c.end),
+      onWord: (c, a, b) => view.current?.highlight(c.start, c.end, a, b),
       onDone: () => {
+        view.current?.highlight(-1, -1)
         if (view.current?.atEnd()) {
           setPlaying(false)
           setNote('You’ve reached the end of the book.')
@@ -87,7 +92,7 @@ export default function ListenBar({ view, location, onClose }: { view: RefObject
     keepAwake().then((release) => { releaseWake.current = release })
     return () => releaseWake.current()
   }, [playing])
-  useEffect(() => () => { stopRef.current(); releaseWake.current() }, [])
+  useEffect(() => () => { stopRef.current(); view.current?.highlight(-1, -1); releaseWake.current() }, [view])
 
   function toggle() {
     if (playing) {

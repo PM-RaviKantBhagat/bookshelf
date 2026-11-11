@@ -428,3 +428,13 @@ tr.suspended td { opacity: 0.55; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .library-title { margin: 0; font-size: 1.12rem; }
+
+/* Read-aloud highlight */
+.pdf-page-box { position: relative; }
+.hl-layer { position: absolute; inset: 0; pointer-events: none; }
+.hl-sentence, .hl-word { position: absolute; border-radius: 3px; mix-blend-mode: multiply; }
+.hl-sentence { background: rgb(91 63 217 / 0.16); }
+.hl-word { background: rgb(240 112 60 / 0.45); }
+.pdf-wrap.theme-dark .hl-sentence, .pdf-wrap.theme-dark .hl-word { mix-blend-mode: normal; }
+.pdf-wrap.theme-dark .hl-sentence { background: rgb(165 147 255 / 0.28); }
+.pdf-wrap.theme-dark .hl-word { background: rgb(255 154 107 / 0.5); }

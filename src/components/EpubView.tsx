@@ -1,6 +1,14 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import ePub, { type Book as EpubBook, type Rendition, type NavItem } from 'epubjs'
 import type { ReaderHandle, Theme, ViewProps } from './viewTypes'
+import { buildModel, type TextModel } from '../lib/textmap'
+
+type Piece = { node: Text; base: number }
+type Marks = { sentence?: string; word?: string }
+type RenditionExtras = {
+  annotations: { highlight: (cfi: string, data?: object, cb?: () => void, cls?: string, styles?: object) => void; remove: (cfi: string, type: string) => void }
+  getContents: () => unknown
+}
 
 const THEMES: Record<Theme, Record<string, Record<string, string>>> = {
   light: { body: { background: '#fffdf8', color: '#1d1b16' } },
@@ -17,6 +25,8 @@ const EpubView = forwardRef<ReaderHandle, ViewProps>(function EpubView({ data, s
   const bookRef = useRef<EpubBook | null>(null)
   const rendRef = useRef<Rendition | null>(null)
   const locsReady = useRef(false)
+  const textRef = useRef<{ pieces: Piece[]; model: TextModel } | null>(null)
+  const marks = useRef<Marks>({})
   const cb = useRef(onLocation)
   cb.current = onLocation
 
@@ -79,19 +89,66 @@ const EpubView = forwardRef<ReaderHandle, ViewProps>(function EpubView({ data, s
     // Text between the start and end of what's visible on screen.
     getText: async () => {
       const r = rendRef.current
+      textRef.current = null
       if (!r) return ''
       try {
         const loc = r.currentLocation() as unknown as { start: { cfi: string }; end: { cfi: string } }
         const start = r.getRange(loc.start.cfi)
         const end = r.getRange(loc.end.cfi)
         if (!start || !end) return ''
-        const range = start.startContainer.ownerDocument!.createRange()
+        const doc = start.startContainer.ownerDocument!
+        const range = doc.createRange()
         range.setStart(start.startContainer, start.startOffset)
         range.setEnd(end.endContainer, end.endOffset)
-        return range.toString().replace(/\s+/g, ' ').trim()
+        // Collect the visible text nodes (clipped to the page) so the highlight can find them again.
+        const pieces: Piece[] = []
+        const strings: string[] = []
+        const root = range.commonAncestorContainer.nodeType === Node.TEXT_NODE ? range.commonAncestorContainer.parentNode! : range.commonAncestorContainer
+        const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+        for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+          if (!range.intersectsNode(n)) continue
+          const from = n === range.startContainer ? range.startOffset : 0
+          const to = n === range.endContainer ? range.endOffset : n.data.length
+          if (to <= from) continue
+          pieces.push({ node: n, base: from })
+          strings.push(n.data.slice(from, to))
+        }
+        const model = buildModel(strings)
+        textRef.current = { pieces, model }
+        return model.text
       } catch {
         return ''
       }
+    },
+    highlight: (start, end, wordStart, wordEnd) => {
+      const r = rendRef.current as unknown as (Rendition & RenditionExtras) | null
+      if (!r) return
+      const clear = (k: keyof Marks) => {
+        const cfi = marks.current[k]
+        if (cfi) { try { r.annotations.remove(cfi, 'highlight') } catch { /* page changed */ } }
+        marks.current[k] = undefined
+      }
+      const t = textRef.current
+      const contents = r.getContents() as unknown
+      const c = (Array.isArray(contents) ? contents[0] : contents) as { cfiFromRange: (r: Range) => string } | undefined
+      const mark = (k: keyof Marks, a: number, b: number, cls: string, fill: string, opacity: string) => {
+        clear(k)
+        if (!t || !c || a < 0 || b <= a) return
+        const first = t.pieces[t.model.seg[a]]
+        const lastIdx = Math.min(b, t.model.text.length) - 1
+        const last = t.pieces[t.model.seg[lastIdx]]
+        if (!first || !last) return
+        const range = first.node.ownerDocument!.createRange()
+        range.setStart(first.node, first.base + t.model.off[a])
+        range.setEnd(last.node, last.base + t.model.off[lastIdx] + 1)
+        const cfi = c.cfiFromRange(range)
+        r.annotations.highlight(cfi, {}, undefined, cls, { fill, 'fill-opacity': opacity, 'mix-blend-mode': 'multiply' })
+        marks.current[k] = cfi
+      }
+      if (start < 0) { clear('sentence'); clear('word'); return }
+      mark('sentence', start, end, 'hl-sentence-epub', '#5b3fd9', '0.16')
+      if (wordStart !== undefined && wordEnd !== undefined) mark('word', wordStart, wordEnd, 'hl-word-epub', '#f0703c', '0.45')
+      else clear('word')
     },
     atEnd: () => {
       const loc = rendRef.current?.currentLocation() as unknown as { atEnd?: boolean } | undefined
