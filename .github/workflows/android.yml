@@ -45,18 +45,14 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee ../../ci-logs/3-gradle.log
 
-      - name: Sign the APK
+      - name: Sign the APK (when the signing key is set up in GitHub)
+        id: sign
         working-directory: android
         env:
           # Stored in GitHub: Settings -> Secrets and variables -> Actions. Never in the code.
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
-            echo "::error::Add the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets in GitHub first."
-            exit 1
-          fi
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           {
             set -ex
             # Newest installed build-tools that actually contain apksigner and zipalign
@@ -64,20 +60,36 @@ jobs:
             for d in $(ls -d "$ANDROID_HOME"/build-tools/* | sort -V -r); do
               if [ -x "$d/apksigner" ] && [ -x "$d/zipalign" ]; then BT="$d"; break; fi
             done
-            echo "Using build-tools: $BT"
-            find twa/app/build/outputs -name '*.apk'
             UNSIGNED=$(find twa/app/build/outputs/apk/release -name '*.apk' | head -1)
             "$BT/zipalign" -p -f 4 "$UNSIGNED" aligned.apk
-            "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" --ks-key-alias bookshelf \
-              --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
-              --out bookshelf.apk aligned.apk
-            "$BT/apksigner" verify --print-certs bookshelf.apk
-            ls -la bookshelf.apk
+            if [ -n "$KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ]; then
+              echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+              "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" --ks-key-alias bookshelf \
+                --ks-pass env:ANDROID_KEYSTORE_PASSWORD --out bookshelf.apk aligned.apk
+              rm -f "$RUNNER_TEMP/release.keystore"
+              "$BT/apksigner" verify --print-certs bookshelf.apk
+              echo "signed=true" >> "$GITHUB_OUTPUT"
+            else
+              # No key in GitHub: hand over the unsigned app; the owner signs it offline.
+              echo "signed=false" >> "$GITHUB_OUTPUT"
+            fi
           } > ../ci-logs/4-sign.log 2>&1 || { cat ../ci-logs/4-sign.log; exit 1; }
-          rm -f "$RUNNER_TEMP/release.keystore"
           cat ../ci-logs/4-sign.log
 
+      - name: Hand over the unsigned APK for offline signing
+        if: steps.sign.outputs.signed == 'false'
+        run: |
+          set -ex
+          mkdir -p "$RUNNER_TEMP/u" && cp android/aligned.apk "$RUNNER_TEMP/u/bookshelf-unsigned.apk"
+          cd "$RUNNER_TEMP/u"
+          git init -q -b android-unsigned
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Unsigned Android build ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-unsigned:android-unsigned
+
       - name: Publish the APK to the website
+        if: steps.sign.outputs.signed == 'true'
         run: |
           {
             set -ex
