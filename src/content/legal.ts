@@ -1,11 +1,11 @@
-// Legal pages. Mirrors the "Bookshelf Legal Pack" doc. Edit OWNER below to fill
-// in the placeholders (LinkedIn, address, effective date) once they're final.
+// Legal pages. Mirrors the "Bookshelf Legal Pack" doc. Edit OWNER below if any of
+// these contact details change.
 
 export const OWNER = {
   name: 'Ravi Kant Bhagat',
   email: 'ravikantbhagat997@gmail.com',
-  linkedin: '', // e.g. https://www.linkedin.com/in/your-handle
-  address: 'Bengaluru, Karnataka, India', // add full correspondence address before launch
+  linkedin: 'https://www.linkedin.com/in/ravikantbhagat',
+  address: 'Bengaluru, Karnataka, India',
   appName: 'Bookshelf',
   effective: '11 November 2026',
 }

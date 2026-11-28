@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /$
+Allow: /login
+Allow: /terms
+Allow: /privacy
+Allow: /copyright
+Allow: /contact
+Allow: /about
+Disallow: /api/
+Disallow: /downloads/
+Disallow: /read/
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /settings
