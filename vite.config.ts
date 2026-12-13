@@ -15,8 +15,8 @@ export default defineConfig({
         name: 'Bookshelf',
         short_name: 'Bookshelf',
         description: 'Upload, read and keep your place in your books.',
-        theme_color: '#5b3fd9',
-        background_color: '#f5f5f9',
+        theme_color: '#943519',
+        background_color: '#faf7f2',
         display: 'standalone',
         start_url: '/',
         icons: [

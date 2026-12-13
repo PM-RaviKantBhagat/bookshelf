@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { api, type Book, type Genre, type Progress } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { coverGradient, timeAgo } from '../lib/format'
-import { BookOpen, Mail, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { BookOpen, Headphones, Mail, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { OWNER } from '../content/legal'
 import BatchUpload from '../components/BatchUpload'
 import EditBook from '../components/EditBook'
@@ -140,18 +140,18 @@ export default function Library() {
 
   return (
     <div className="library">
-      <div className="row between wrap gap-s">
+      <div className="row between wrap gap-s lib-head">
         <div>
-          <h1>{firstName ? `Hi ${firstName}` : 'Your library'}</h1>
+          <h1>{continueReading.length > 0 ? 'Pick up where you stopped' : firstName ? `Welcome, ${firstName}` : 'Your library'}</h1>
           <p className="muted">{(() => {
             const n = isOwner ? books.filter((b) => b.owner_id === uid).length : tabBooks.length
-            return isOwner ? `${n} book${n === 1 ? '' : 's'} on your shelf` : `${n} book${n === 1 ? '' : 's'} to read`
+            return isOwner ? `${n} book${n === 1 ? '' : 's'} on your shelf` : `${n} book${n === 1 ? '' : 's'} to read or listen to`
           })()}</p>
         </div>
         {isOwner ? (
           <button className="btn-accent" onClick={() => setShowUpload(true)}><Plus size={18} /> Upload books</button>
         ) : (
-          <a className="btn-primary" href={requestLink}><Mail size={18} /> Request a book</a>
+          <a className="btn-ghost" href={requestLink}><Mail size={18} /> Request a book</a>
         )}
       </div>
 
@@ -166,19 +166,45 @@ export default function Library() {
         </p>
       )}
 
-      {continueReading.length > 0 && (
+      {continueReading.length > 0 && (() => {
+        const b = continueReading[0]
+        const p = progress[b.id]
+        return (
+          <section className="hero-card card">
+            <Link to={`/read/${b.id}`} className="hero-cover" aria-label={`Continue reading ${b.title}`}>
+              <Cover book={b} version={coverVersion[b.id]} />
+            </Link>
+            <div className="hero-text">
+              <div className="hero-meta">
+                <span className="pill teal">{genreName[b.genre] ?? b.genre}</span>
+                <span className="mono">{Math.round(p.pct)}% read · {timeAgo(p.updated_at)}</span>
+              </div>
+              <h2 className="hero-title">{b.title}</h2>
+              {b.author && <p className="muted hero-author">By {b.author}</p>}
+              <span className="bar hero-bar"><span style={{ width: `${p.pct}%` }} /></span>
+              <span className="mono muted">{Math.round(p.pct)}% done · {Math.max(0, 100 - Math.round(p.pct))}% to go</span>
+            </div>
+            <div className="hero-actions">
+              <Link to={`/read/${b.id}`} className="btn-accent"><BookOpen size={18} /> Continue reading</Link>
+              <Link to={`/read/${b.id}?listen=1`} className="btn-teal"><Headphones size={18} /> Listen</Link>
+            </div>
+          </section>
+        )
+      })()}
+
+      {continueReading.length > 1 && (
         <section>
-          <h2 className="section-title">Continue reading</h2>
+          <h2 className="section-title">Also in progress</h2>
           <div className="continue-row">
-            {continueReading.map((b) => (
+            {continueReading.slice(1).map((b) => (
               <Link key={b.id} to={`/read/${b.id}`} className="continue-card">
                 <Cover book={b} pct={progress[b.id].pct} version={coverVersion[b.id]} />
                 <div className="continue-text">
                   <strong>{b.title}</strong>
                   <span className="bar"><span style={{ width: `${progress[b.id].pct}%` }} /></span>
-                  <span className="muted">{Math.round(progress[b.id].pct)}% · {timeAgo(progress[b.id].updated_at)}</span>
+                  <span className="muted mono">{Math.round(progress[b.id].pct)}% · {timeAgo(progress[b.id].updated_at)}</span>
                 </div>
-                <span className="btn-primary small resume"><BookOpen size={16} /> Resume</span>
+                <span className="btn-ghost small resume"><BookOpen size={16} /> Resume</span>
               </Link>
             ))}
           </div>
@@ -193,14 +219,17 @@ export default function Library() {
               <button role="tab" aria-selected={tab === 'library'} className={tab === 'library' ? 'active' : ''} onClick={() => { setTab('library'); setGenre('all') }}>Shared with readers</button>
             </div>
           ) : (
-            <h2 className="section-title library-title">Library</h2>
+            <div>
+              <h2 className="library-title">Hand-picked for your shelf</h2>
+              <p className="muted shelf-sub">Every title can be read in full or listened to with Indian voices.</p>
+            </div>
           )}
           <div className="search-wrap"><Search size={17} /><input className="search" type="search" placeholder="Search title or author" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         </div>
 
         {genresInTab.size > 0 && (
           <div className="chips">
-            <button className={genre === 'all' ? 'chip active' : 'chip'} onClick={() => setGenre('all')}>All</button>
+            <button className={genre === 'all' ? 'chip active' : 'chip'} onClick={() => setGenre('all')}>All books</button>
             {genres.filter((g) => genresInTab.has(g.slug)).map((g) => (
               <button key={g.slug} className={genre === g.slug ? 'chip active' : 'chip'} onClick={() => setGenre(g.slug)}>{g.name}</button>
             ))}
@@ -241,7 +270,8 @@ export default function Library() {
                   <Link to={`/read/${b.id}`} aria-label={`Read ${b.title}`}><Cover book={b} pct={progress[b.id]?.pct} version={coverVersion[b.id]} /></Link>
                   <div className="book-meta">
                     <Link to={`/read/${b.id}`} className="book-title">{b.title}</Link>
-                    <span className="muted">{genreName[b.genre] ?? b.genre}{isOwner && b.is_library && tab === 'mine' ? ' · Shared' : ''}</span>
+                    {b.author && <span className="book-author">{b.author}</span>}
+                    <span className="muted book-genre">{genreName[b.genre] ?? b.genre}{isOwner && b.is_library && tab === 'mine' ? ' · Shared' : ''}{progress[b.id]?.pct ? <span className="mono"> · {Math.round(progress[b.id].pct)}%</span> : null}</span>
                     {canManage && (
                       <span className="book-actions">
                         <button className="chip-btn" onClick={() => setEditing(b)} aria-label={`Edit ${b.title}`}><Pencil size={14} /> Edit</button>

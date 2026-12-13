@@ -41,7 +41,7 @@ export function timeAgo(iso: string) {
 export function coverGradient(seed: string) {
   let h = 0
   for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) % 360
-  const pairs = [['#6d4dff', '#3f27a8'], ['#f0703c', '#b04716'], ['#5b3fd9', '#f0703c'], ['#2f2a6b', '#6d4dff'], ['#8b74ff', '#5b3fd9']]
+  const pairs = [['#b44c2e', '#7a2a12'], ['#2a6864', '#184744'], ['#943519', '#b45309'], ['#3a2e2a', '#57423c'], ['#005d6c', '#2a6864']]
   const [a, b] = pairs[h % pairs.length]
   return `linear-gradient(150deg, ${a}, ${b})`
 }

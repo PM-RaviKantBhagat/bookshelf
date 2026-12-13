@@ -165,8 +165,8 @@ const EpubView = forwardRef<ReaderHandle, ViewProps>(function EpubView({ data, s
         marks.current[k] = cfi
       }
       if (start < 0) { clear('sentence'); clear('word'); return }
-      mark('sentence', start, end, 'hl-sentence-epub', '#5b3fd9', '0.16')
-      if (wordStart !== undefined && wordEnd !== undefined) mark('word', wordStart, wordEnd, 'hl-word-epub', '#f0703c', '0.45')
+      mark('sentence', start, end, 'hl-sentence-epub', '#943519', '0.16')
+      if (wordStart !== undefined && wordEnd !== undefined) mark('word', wordStart, wordEnd, 'hl-word-epub', '#2a6864', '0.45')
       else clear('word')
     },
     atEnd: () => {

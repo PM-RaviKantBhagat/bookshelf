@@ -37,7 +37,8 @@ export default function Reader() {
   const [loc, setLoc] = useState<{ location: string; pct: number; label: string } | null>(null)
   const [saved, setSaved] = useState<'idle' | 'saving' | 'saved'>('idle')
   const [reporting, setReporting] = useState(false)
-  const [listening, setListening] = useState(false)
+  // Opened from the shelf's "Listen" button (?listen=1): show the listen bar straight away.
+  const [listening, setListening] = useState(() => new URLSearchParams(window.location.search).get('listen') === '1')
   const [aiOpen, setAiOpen] = useState(false)
   const [reported, setReported] = useState(false)
   const view = useRef<ReaderHandle>(null)

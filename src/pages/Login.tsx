@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { BookOpenCheck, Bookmark, Headphones, LibraryBig } from 'lucide-react'
+import { BookOpenCheck, Bookmark, Headphones, LibraryBig, MonitorSmartphone } from 'lucide-react'
 import { OWNER } from '../content/legal'
 import { LegalFooter } from '../App'
 
@@ -51,22 +51,25 @@ export default function Login() {
 
   return (
     <div className="auth">
+      <header className="auth-top">
+        <Link to="/login" className="brand"><img src="/favicon.svg" alt="" width={36} height={36} /><span>Bookshelf</span></Link>
+        <nav className="public-links"><Link to="/about">About</Link><button type="button" className="strong" onClick={() => { setMode('signin'); setError('') }}>Sign in</button></nav>
+      </header>
+      <div className="auth-body">
       <section className="auth-hero">
-        <div className="auth-hero-inner">
-          <div className="brand on-hero"><img src="/favicon.svg" alt="" width={40} height={40} /><span>Bookshelf</span></div>
-          <h1>Your books, one shelf, every device.</h1>
-          <p>A hand-picked library you can read or listen to on your laptop or phone, and always reopen right where you stopped.</p>
-          <ul className="auth-features">
-            {[
-              { icon: LibraryBig, t: 'A growing, hand-picked library' },
-              { icon: BookOpenCheck, t: 'Pick up exactly where you left off' },
-              { icon: Headphones, t: 'Listen with Indian voices' },
-              { icon: Bookmark, t: 'Bookmarks, likes and ratings' },
-            ].map(({ icon: Icon, t }) => (
-              <li key={t}><span className="tile"><Icon size={20} /></span><span>{t}</span></li>
-            ))}
-          </ul>
-        </div>
+        <span className="pill teal"><LibraryBig size={15} /> Curated reading &amp; audio library</span>
+        <h1>Your books, one shelf, every device.</h1>
+        <p className="auth-lead">A hand-picked library you can read or listen to on your laptop or phone, and always reopen right where you stopped.</p>
+        <ul className="auth-features">
+          {[
+            { icon: BookOpenCheck, t: 'Hand-picked library', d: 'Thoughtful fiction, essays and ideas, added as they are reviewed.' },
+            { icon: MonitorSmartphone, t: 'Pick up where you stopped', d: 'Your page is saved and syncs between phone and laptop.' },
+            { icon: Headphones, t: 'Listen with Indian voices', d: 'Natural read-aloud, with the sentence highlighted as you go.', teal: true },
+            { icon: Bookmark, t: 'Bookmarks, likes and ratings', d: 'Save the passages you love and rate what you finish.' },
+          ].map(({ icon: Icon, t, d, teal }) => (
+            <li key={t}><span className={`tile ${teal ? 'teal' : ''}`}><Icon size={18} /></span><span><strong>{t}</strong><span>{d}</span></span></li>
+          ))}
+        </ul>
       </section>
 
       <section className="auth-form-side">
@@ -83,7 +86,14 @@ export default function Login() {
           <div className="hp-field" aria-hidden="true">
             <label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} name="website" /></label>
           </div>
-          <h2>{mode === 'signin' ? 'Welcome back' : 'Create your free account'}</h2>
+          <div className="segmented" role="tablist">
+            <button type="button" role="tab" aria-selected={mode === 'signin'} className={mode === 'signin' ? 'active' : ''} onClick={() => { setMode('signin'); setError('') }}>Sign in</button>
+            <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'active' : ''} onClick={() => { setMode('signup'); setError('') }}>Create account</button>
+          </div>
+          <div>
+            <h2>{mode === 'signin' ? 'Welcome back' : 'Create your free account'}</h2>
+            <p className="muted auth-sub">{mode === 'signin' ? 'Sign in to reopen your shelf right where you left off.' : 'Free to read and listen. It takes a minute.'}</p>
+          </div>
           {mode === 'signup' && (
             <label>Full name<input required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
           )}
@@ -115,17 +125,16 @@ export default function Login() {
           )}
           {error && <p className="error" role="alert">{error}</p>}
           <button className="btn-accent big" disabled={busy || (mode === 'signup' && !agree)}>
-            {busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
+            {busy ? 'Please wait…' : mode === 'signin' ? 'Sign in to shelf' : 'Create account'}
           </button>
           <div className="auth-switch">
-            {mode === 'signup' && <button type="button" className="link" onClick={() => { setMode('signin'); setError('') }}>I have an account</button>}
-            {mode === 'signin' && <button type="button" className="link" onClick={() => { setMode('signup'); setError('') }}>New here? Create an account</button>}
             {mode === 'signin' && <button type="button" className="link" onClick={() => { setMode('reset'); setError('') }}>Forgot password?</button>}
           </div>
         </form>
       )}
-        <LegalFooter className="auth-footer" />
       </section>
+      </div>
+      <LegalFooter className="auth-footer" />
     </div>
   )
 }

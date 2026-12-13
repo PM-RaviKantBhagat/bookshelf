@@ -46,15 +46,7 @@ export function LegalFooter({ className = '' }: { className?: string }) {
   )
 }
 
-function SideLink({ item: n }: { item: Item }) {
-  return (
-    <NavLink to={n.to} end={n.end} className={({ isActive }) => `side-link ${isActive ? 'active' : ''}`}>
-      {({ isActive }) => (<><n.icon size={19} strokeWidth={isActive ? 2.3 : 1.9} /><span>{n.label}</span></>)}
-    </NavLink>
-  )
-}
-
-/** Same layout as PM Launchpad: sidebar on desktop, slim top bar + floating tab bar on phones. */
+/** Top navigation on desktop; slim top bar + bottom tab bar on phones (Bookshelf Atelier). */
 function Shell({ children }: { children: ReactNode }) {
   const { user, isOwner, signOut } = useAuth()
   const items: Item[] = [{ to: '/', label: 'Library', icon: LibraryBig, end: true }]
@@ -66,7 +58,7 @@ function Shell({ children }: { children: ReactNode }) {
       <div className="public-shell">
         <header className="public-top">
           <Link to="/" className="brand"><img src="/favicon.svg" alt="" width={32} height={32} /><span>Bookshelf</span></Link>
-          <Link to="/login" className="btn-accent small">Sign in</Link>
+          <nav className="public-links"><Link to="/about">About</Link><Link to="/login" className="strong">Sign in</Link></nav>
         </header>
         <main className="public-main">{children}</main>
         <LegalFooter className="public-footer" />
@@ -76,26 +68,27 @@ function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
-        <Link to="/" className="brand side-brand" aria-label="Bookshelf home">
-          <img src="/favicon.svg" alt="" width={32} height={32} />
-          <span>Bookshelf</span>
-        </Link>
-        <nav className="side-nav">
-          {items.map((n) => <SideLink key={n.to} item={n} />)}
-        </nav>
-        <div className="side-bottom">
-          <Link to="/settings" className="mini-profile">
-            <Avatar name={user.full_name} size="sm" />
-            <span className="mini-text">
-              <strong>{user.full_name}</strong>
-              <span>{isOwner ? 'Owner' : 'Reader'}</span>
-            </span>
+      <header className="topnav">
+        <div className="topnav-inner">
+          <Link to="/" className="brand" aria-label="Bookshelf home">
+            <img src="/favicon.svg" alt="" width={36} height={36} />
+            <span>Bookshelf</span>
           </Link>
-          <ThemeToggle withLabel />
-          <button className="side-link" onClick={signOut}><LogOut size={19} strokeWidth={1.9} /><span>Sign out</span></button>
+          <nav className="topnav-links">
+            {items.map((n) => (
+              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `top-link ${isActive ? 'active' : ''}`}>{n.label}</NavLink>
+            ))}
+          </nav>
+          <div className="topnav-right">
+            <ThemeToggle />
+            <Link to="/settings" className="profile-pill" aria-label="Account">
+              <Avatar name={user.full_name} size="sm" />
+              <span>{user.full_name?.split(' ')[0]}</span>
+            </Link>
+            <button className="icon-btn" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={19} /></button>
+          </div>
         </div>
-      </aside>
+      </header>
 
       <header className="mobile-top">
         <Link to="/" className="brand" aria-label="Bookshelf home"><img src="/favicon.svg" alt="" width={28} height={28} /><span>Bookshelf</span></Link>
