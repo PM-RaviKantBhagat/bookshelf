@@ -41,7 +41,11 @@ export function LegalFooter({ className = '' }: { className?: string }) {
         <Link to="/contact">Contact</Link>
         <Link to="/about">About</Link>
       </nav>
-      <span>© 2026 Ravi Kant Bhagat. All rights reserved.</span>
+      <span className="credit">
+        © 2026 <a href="https://www.linkedin.com/in/ravikantbhagat/" target="_blank" rel="noopener noreferrer">Ravi Kant Bhagat</a>
+        {' · '}
+        <a href="https://firstbeamlabs.online/" target="_blank" rel="noopener noreferrer">Firstbeam Labs</a>
+      </span>
     </footer>
   )
 }

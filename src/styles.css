@@ -580,3 +580,6 @@ tr.suspended td { opacity: 0.55; }
 .reader-title strong { font-family: var(--serif); font-weight: 600; }
 .pct { font-family: var(--mono); font-weight: 500; }
 .modal { border-radius: var(--r-card); }
+
+.credit a { color: var(--ink); font-weight: 600; text-decoration: none; }
+.credit a:hover { color: var(--brand); text-decoration: underline; }
